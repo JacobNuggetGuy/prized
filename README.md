@@ -24,6 +24,12 @@ npm run export:ios -- --output-dir dist-ios
 
 The web preview runs on port 3000. The iOS export verifies the JavaScript bundle and assets.
 
-## Build an installable iPhone app
+## Build an IPA in GitHub Actions
+
+Open [Build Prized IPA](https://github.com/JacobNuggetGuy/prized/actions/workflows/build-ipa.yml), select **Run workflow**, and choose `main`. After the run succeeds, download **Prized-iPhone-unsigned** from the run's **Artifacts** section and extract `Prized.ipa`.
+
+GitHub's macOS runner builds the app for a physical iPhone. The IPA needs to be signed by your sideloading tool before installation. The workflow uses no Apple credentials and keeps artifacts for 14 days.
+
+## Sign and distribute through Apple
 
 An Apple Developer team controls signing. Confirm ownership of the bundle identifier in `app.json` before distributing the app. On a Mac, generate the native iOS project with `npx expo prebuild --platform ios`, then archive and sign it through Xcode. Alternatively, connect the project to an approved Expo account and run `eas build --platform ios --profile preview` with the EAS CLI. The EAS preview profile uses internal distribution, which requires registering the iPhones that will install the app. Use the production profile for an App Store or TestFlight archive.

@@ -1,0 +1,91 @@
+name: Build Prized IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build-ipa.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build unsigned iPhone app
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
+
+    steps:
+      - name: Check out Prized
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Check TypeScript
+        run: npm run typecheck
+
+      - name: Generate the iOS project
+        run: |
+          xcodebuild -version
+          sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
+          if (( ${sdk_version%%.*} < 26 )); then
+            echo "::error::Prized requires an iOS 26 or newer SDK to build with Liquid Glass."
+            exit 1
+          fi
+          npx --no-install expo prebuild --platform ios --no-install
+
+      - name: Install CocoaPods dependencies
+        working-directory: ios
+        run: pod install
+
+      - name: Compile the iPhone release
+        run: |
+          xcodebuild \
+            -workspace ios/Prized.xcworkspace \
+            -scheme Prized \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/prized-build" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Verify and package the unsigned IPA
+        run: |
+          app="$RUNNER_TEMP/prized-build/Build/Products/Release-iphoneos/Prized.app"
+          plist="$app/Info.plist"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist")"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleSupportedPlatforms:0' "$plist")" = iPhoneOS
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = com.jacobnuggetguy.prized
+          xcrun lipo -verify_arch arm64 "$app/$executable"
+          test -s "$app/main.jsbundle"
+
+          package_dir="$(mktemp -d "$RUNNER_TEMP/prized-ipa.XXXXXX")"
+          mkdir "$package_dir/Payload"
+          ditto "$app" "$package_dir/Payload/Prized.app"
+          ditto -c -k --keepParent "$package_dir/Payload" "$GITHUB_WORKSPACE/Prized.ipa"
+          unzip -tq "$GITHUB_WORKSPACE/Prized.ipa"
+
+      - name: Upload Prized.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Prized-iPhone-unsigned
+          path: Prized.ipa
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
