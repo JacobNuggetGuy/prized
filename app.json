@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Prized",
+    "slug": "prized",
+    "scheme": "prized",
+    "version": "1.0.0",
+    "userInterfaceStyle": "automatic",
+    "icon": "./assets/icon.png",
+    "plugins": ["expo-router"],
+    "ios": {
+      "bundleIdentifier": "com.jacobnuggetguy.prized",
+      "supportsTablet": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/icon.png"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "prized",
+  "version": "1.0.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "typecheck": "tsc --noEmit",
+    "export:web": "expo export --platform web",
+    "export:ios": "expo export --platform ios",
+    "preview": "serve -s dist -l tcp://0.0.0.0:3000"
+  },
+  "dependencies": {
+    "@react-navigation/bottom-tabs": "^7.15.5",
+    "@react-navigation/native": "^7.1.33",
+    "expo": "~55.0.32",
+    "expo-constants": "~55.0.17",
+    "expo-font": "~55.0.8",
+    "expo-haptics": "~55.0.15",
+    "expo-linking": "~55.0.17",
+    "expo-router": "~55.0.18",
+    "expo-status-bar": "~55.0.6",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-native": "0.83.10",
+    "react-native-safe-area-context": "~5.6.2",
+    "react-native-screens": "~4.23.0",
+    "react-native-svg": "15.15.3",
+    "react-native-web": "~0.21.0"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.2",
+    "serve": "^14.2.5",
+    "typescript": "~5.9.2"
+  }
+}
