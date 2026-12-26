@@ -72,8 +72,11 @@ jobs:
           executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist")"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleSupportedPlatforms:0' "$plist")" = iPhoneOS
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = com.jacobnuggetguy.prized
-          xcrun lipo -verify_arch arm64 "$app/$executable"
-          test -s "$app/main.jsbundle"
+          xcrun lipo "$app/$executable" -verify_arch arm64
+          if [[ ! -s "$app/main.jsbundle" ]]; then
+            echo "::error::The iPhone release is missing its embedded JavaScript bundle."
+            exit 1
+          fi
 
           package_dir="$(mktemp -d "$RUNNER_TEMP/prized-ipa.XXXXXX")"
           mkdir "$package_dir/Payload"
