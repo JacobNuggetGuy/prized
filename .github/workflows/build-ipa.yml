@@ -6,10 +6,10 @@ on:
       runner:
         description: macOS runner
         type: choice
-        default: macos-26-intel
+        default: macos-26
         options:
-          - macos-26-intel
           - macos-26
+          - macos-26-intel
   push:
     branches: [main]
     paths:
@@ -20,8 +20,8 @@ permissions:
 
 jobs:
   build:
-    name: Build unsigned iPhone app
-    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    name: Compile iPhone app
+    runs-on: ${{ inputs.runner || 'macos-26' }}
     timeout-minutes: 45
     env:
       CI: 'true'
@@ -68,35 +68,85 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/prized-build" \
+            ARCHS=arm64 \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             build
 
-      - name: Verify and package the unsigned IPA
+      - name: Save native build for packaging
         run: |
-          app="$RUNNER_TEMP/prized-build/Build/Products/Release-iphoneos/Prized.app"
-          plist="$app/Info.plist"
-          executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist")"
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleSupportedPlatforms:0' "$plist")" = iPhoneOS
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = com.jacobnuggetguy.prized
-          xcrun lipo "$app/$executable" -verify_arch arm64
-          if [[ ! -s "$app/main.jsbundle" ]]; then
-            echo "::error::The iPhone release is missing its embedded JavaScript bundle."
-            exit 1
-          fi
+          products="$RUNNER_TEMP/prized-build/Build/Products/Release-iphoneos"
+          mkdir -p "$RUNNER_TEMP/prized-native"
+          cd "$RUNNER_TEMP/prized-native"
+          tar -czf Prized-app.tar.gz -C "$products" Prized.app
+          shasum -a 256 Prized-app.tar.gz > Native-SHA256SUMS.txt
 
-          package_dir="$(mktemp -d "$RUNNER_TEMP/prized-ipa.XXXXXX")"
-          mkdir "$package_dir/Payload"
-          ditto "$app" "$package_dir/Payload/Prized.app"
-          ditto -c -k --keepParent "$package_dir/Payload" "$GITHUB_WORKSPACE/Prized.ipa"
-          unzip -tq "$GITHUB_WORKSPACE/Prized.ipa"
+      - name: Upload native build for handoff
+        uses: actions/upload-artifact@v4
+        with:
+          name: Prized-native-app
+          path: ${{ runner.temp }}/prized-native/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
 
-      - name: Upload Prized.ipa
+  package:
+    name: Verify and package IPA
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Download native build
+        uses: actions/download-artifact@v4
+        with:
+          name: Prized-native-app
+          path: native
+
+      - name: Verify native build
+        working-directory: native
+        run: sha256sum --check Native-SHA256SUMS.txt
+
+      - name: Package and verify IPA
+        run: |
+          mkdir -p staging/Payload deliverables
+          tar -xzf native/Prized-app.tar.gz -C staging/Payload
+          (
+            cd staging
+            zip -qry ../deliverables/Prized.ipa Payload
+          )
+          python3 - <<'PY'
+          import plistlib
+          import struct
+          from zipfile import ZipFile
+
+          with ZipFile('deliverables/Prized.ipa') as package:
+              if package.testzip() is not None:
+                  raise SystemExit('The IPA archive failed its integrity check.')
+              app = 'Payload/Prized.app/'
+              info = plistlib.loads(package.read(app + 'Info.plist'))
+              if 'iPhoneOS' not in info['CFBundleSupportedPlatforms']:
+                  raise SystemExit('The app was not compiled for a physical iPhone.')
+              if info['CFBundleIdentifier'] != 'com.jacobnuggetguy.prized':
+                  raise SystemExit('The IPA has an unexpected bundle identifier.')
+              executable_path = app + info['CFBundleExecutable']
+              with package.open(executable_path) as executable:
+                  magic, cpu = struct.unpack('<II', executable.read(8))
+                  if (magic, cpu) != (0xFEEDFACF, 0x0100000C):
+                      raise SystemExit('Expected a 64-bit ARM iPhone executable.')
+              if package.getinfo(app + 'main.jsbundle').file_size == 0:
+                  raise SystemExit('The IPA has an empty JavaScript bundle.')
+              print(f"Verified Prized {info['CFBundleShortVersionString']} for arm64 iPhone.")
+          PY
+          cd deliverables
+          sha256sum Prized.ipa > SHA256SUMS.txt
+
+      - name: Upload verified IPA
         uses: actions/upload-artifact@v4
         with:
           name: Prized-iPhone-unsigned
-          path: Prized.ipa
+          path: deliverables/
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
