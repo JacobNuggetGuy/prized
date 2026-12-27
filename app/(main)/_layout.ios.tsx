@@ -1,5 +1,4 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
-import { DynamicColorIOS } from 'react-native';
 import { tabs } from '../../src/icons';
 import { usePalette } from '../../src/ui';
 
@@ -15,7 +14,7 @@ const images = {
 export default function IOSTabs() {
   const palette = usePalette();
   return (
-    <NativeTabs tintColor={palette.red} iconColor={DynamicColorIOS({ light: '#54464e', dark: '#dbc8d0' })}>
+    <NativeTabs tintColor={palette.red} iconColor={palette.muted}>
       {tabs.map((tab) => (
         <NativeTabs.Trigger key={tab.route} name={tab.route}>
           <NativeTabs.Trigger.Label>{tab.label}</NativeTabs.Trigger.Label>

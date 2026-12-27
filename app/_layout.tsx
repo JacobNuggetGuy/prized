@@ -10,11 +10,12 @@ function Navigator() {
   const { ready,data } = useV2();
   const showApp = signedIn && ready && !!data.mode;
   const palette = usePalette();
-  const base = dark ? DarkTheme : DefaultTheme;
+  const darkNavigation = dark || data.profile.theme === 'Midnight';
+  const base = darkNavigation ? DarkTheme : DefaultTheme;
 
   return (
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: palette.bg, card: palette.card, primary: palette.red, text: palette.text, border: palette.border } }}>
-      <StatusBar style={dark ? 'light' : 'dark'} />
+      <StatusBar style={darkNavigation ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.bg } }}>
         <Stack.Protected guard={!showApp}>
           <Stack.Screen name="index" />
