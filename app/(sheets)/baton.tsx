@@ -1,23 +1,30 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { bounties, checklists, groups, phases, taskKey, useDemo, type Group, type Phase } from '../../src/demo';
+import { groups, phases, taskKey, useDemo, type Group, type Phase } from '../../src/demo';
 import { Icon } from '../../src/icons';
-import { Badge, Button, Card, Copy, Divider, Progress, Screen, Section, Segments, Title, usePalette } from '../../src/ui';
+import { Badge, Button, Card, Copy, Divider, Progress, Section, Segments, usePalette } from '../../src/ui';
+import { Sheet } from '../../src/sheet';
+import { PhotoPair } from '../../src/v2/components';
+import { useFeature } from '../../src/v2/navigation';
+import { useV2 } from '../../src/v2/state';
 
 const modes = ['Checklists', 'Bounties'] as const;
 
 export default function Baton() {
-  const { tasks, toggleTask, claimed, claim } = useDemo();
+  const { tasks, toggleTask, catalog } = useDemo();
+  const { checklists } = catalog;
+  const {data}=useV2(),open=useFeature();
   const palette = usePalette();
-  const [mode, setMode] = useState<typeof modes[number]>('Checklists');
+  const {view}=useLocalSearchParams<{view?:string}>();
+  const [mode, setMode] = useState<typeof modes[number]>(view==='Bounties'?'Bounties':'Checklists');
   const [group, setGroup] = useState<Group>('Front of House');
   const [phase, setPhase] = useState<Phase>('Mid shift');
   const list = checklists[group][phase];
   const done = list.filter((task) => tasks[taskKey(group, phase, task)]).length;
 
   return (
-    <Screen>
-      <Title title="Baton" subtitle="Shift checklists and bounties" />
+    <Sheet title="Baton" subtitle="Shift checklists and bounties">
       <Segments options={modes} value={mode} onChange={setMode} />
       {mode === 'Checklists' ? (
         <>
@@ -60,20 +67,18 @@ export default function Baton() {
           </Section>
         </>
       ) : (
-        <Section title="Open bounties">
-          <View style={{ gap: 12 }}>
-            {bounties.map((bounty) => (
-              <Card key={bounty.title} style={{ padding: 15, gap: 10 }}>
-                <Badge accent>{bounty.value} Moolah</Badge>
-                <Copy kind="heading">{bounty.title}</Copy>
-                <Copy color={palette.muted}>{bounty.note}</Copy>
-                <Button label={claimed.includes(bounty.title) ? 'Claimed' : 'Claim bounty'} disabled={claimed.includes(bounty.title)}
-                  secondary onPress={() => claim(bounty.title)} />
-              </Card>
-            ))}
-          </View>
+        <Section title="Bounties">
+          {data.mode==='manager'&&<Button label="Post a bounty" icon="plus" onPress={()=>open('bounty-editor')}/>}
+          {data.bounties.map((bounty)=>(
+            <Card key={bounty.id} style={{padding:15,gap:10}}>
+              <Badge accent>{bounty.status} · {bounty.points} Moolah</Badge>
+              <Copy kind="heading">{bounty.title}</Copy><Copy color={palette.muted}>{bounty.body}</Copy>
+              <PhotoPair before={bounty.before} after={bounty.after}/>
+              <Button label="View bounty" secondary onPress={()=>open('bounty-editor',{id:bounty.id})}/>
+            </Card>
+          ))}
         </Section>
       )}
-    </Screen>
+    </Sheet>
   );
 }

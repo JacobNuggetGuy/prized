@@ -3,13 +3,24 @@
     "name": "Prized",
     "slug": "prized",
     "scheme": "prized",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Prized lets you choose a profile picture or a photo for a demo bounty.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
+    ],
     "ios": {
       "bundleIdentifier": "com.jacobnuggetguy.prized",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "buildNumber": "2"
     },
     "web": {
       "bundler": "metro",

@@ -1,102 +1,90 @@
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
-import { checklists, shifts, taskKey, useDemo } from '../../src/demo';
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, Pressable, View } from 'react-native';
+import { useDemo } from '../../src/demo';
 import { Icon } from '../../src/icons';
-import { Badge, Brand, Card, Copy, Divider, Row, Screen, Section, TextButton, usePalette } from '../../src/ui';
+import { Brand, Card, Copy, Divider, Row, Screen, Section, usePalette } from '../../src/ui';
+import { Avatar, Lead } from '../../src/v2/components';
+import { areaNames, blockLabel, dayLabel, displayName, offsetDate, storeToday, team } from '../../src/v2/data';
+import { useFeature } from '../../src/v2/navigation';
+import { roster, scheduleBlocks, useV2, wallet } from '../../src/v2/state';
 
 export default function Today() {
-  const router = useRouter();
-  const palette = usePalette();
-  const demo = useDemo();
-  const shift = shifts[0];
-  const checklist = checklists['Front of House']['Mid shift'];
-  const remaining = checklist.filter((task) => !demo.tasks[taskKey('Front of House', 'Mid shift', task)]).length;
+  const router=useRouter(), open=useFeature(), p=usePalette(), {data}=useV2(), demo=useDemo();
+  const [index,setIndex]=useState(0),[motion,setMotion]=useState(false);
+  const today=storeToday();
+  const highlights=data.feed.filter((post)=>post.type==='Shout-out');
+  const spotlight=team[3];
+  const notice=data.feed.find((post)=>post.type==='Announcement');
+  const upcoming=Array.from({length:7},(_,index)=>offsetDate(today,index))
+    .map((date)=>({date,blocks:scheduleBlocks(data,date).filter((block)=>block.person===data.person.id)}))
+    .find((day)=>day.blocks.length>0);
+  const first=upcoming?.blocks[0],last=upcoming?.blocks.at(-1);
+  const highlighted=highlights[index%Math.max(highlights.length,1)];
+  const people=roster(data);
+  const shoutName=people.find((person)=>person.id===highlighted?.recipient);
+  useEffect(()=>{
+    let live=true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((reduced)=>{if(live)setMotion(!reduced);});
+    const subscription=AccessibilityInfo.addEventListener('reduceMotionChanged',(reduced)=>setMotion(!reduced));
+    return ()=>{live=false;subscription.remove();};
+  },[]);
+  useEffect(()=>{
+    if(!motion || highlights.length<2) return;
+    const timer=setInterval(()=>setIndex((value)=>value+1),4000);
+    return ()=>clearInterval(timer);
+  },[motion,highlights.length]);
 
-  return (
-    <Screen>
-      <View style={styles.top}>
-        <Brand />
-        <View style={styles.topActions}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Rewards, ${demo.balance} Moolah`}
-            onPress={() => router.push('/rewards')} style={[styles.wallet, { backgroundColor: palette.rose }]}>
-            <Icon name="star" color={palette.red} size={15} />
-            <Copy kind="meta" color={palette.red} style={{ fontWeight: '800' }}>{demo.balance} Moolah</Copy>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="My profile" onPress={() => router.push('/profile')}
-            style={[styles.avatar, { backgroundColor: palette.subtle }]}>
-            <Copy kind="label" color={palette.red}>A</Copy>
-          </Pressable>
-        </View>
-      </View>
-
-      <View style={{ gap: 4 }}>
-        <Copy kind="eyebrow" color={palette.red}>TUESDAY, MAY 19</Copy>
-        <Copy kind="title" heading>Hey, Avery.</Copy>
-      </View>
-
-      <Pressable accessibilityRole="button" accessibilityLabel={`Next shift, ${shift.time}, ${shift.position}. View schedule`}
-        onPress={() => router.navigate('/schedule')}
-        style={({ pressed }) => [styles.shift, { opacity: pressed ? 0.88 : 1 }]}>
-        <View style={styles.orbit} pointerEvents="none">
-          <Svg width="100%" height="100%" viewBox="0 0 190 190">
-            {[32, 48, 64, 80, 96].map((radius) => (
-              <Circle key={radius} cx={116} cy={91} r={radius} stroke="#ffe0df" strokeWidth="1" opacity="0.24" fill="none" />
-            ))}
-            <Path d="M113 39v104m-52-52h104" stroke="#ffe0df" strokeWidth="1" opacity="0.25" fill="none" />
-            <Circle cx="116" cy="91" r="5" fill="#ffd0d6" opacity="0.75" />
-            <Circle cx="171" cy="55" r="3" fill="#ffe0df" opacity="0.65" />
-          </Svg>
-        </View>
-        <View style={styles.shiftLabel}>
-          <Icon name="schedule" color="#fff0ec" size={17} />
-          <Copy kind="eyebrow" color="#ffe1e4">YOUR NEXT SHIFT</Copy>
-        </View>
-        <View style={{ marginTop: 14, gap: 6 }}>
-          <Copy kind="heading" color="#fff9f6" style={{ fontSize: 35, lineHeight: 40, letterSpacing: -1.2 }}>{shift.time}</Copy>
-          <Copy kind="label" color="#fff0ec">{shift.area} · {shift.position}</Copy>
-        </View>
-        <View style={styles.shiftFooter}>
-          <Copy kind="label" color="#fff9f6">View schedule</Copy>
-          <View style={styles.arrow}><Icon name="arrow" color="#fff9f6" size={20} /></View>
-        </View>
+  return <Screen>
+    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12}}>
+      <Brand/>
+      <Pressable onPress={()=>router.push('/rewards')} accessibilityRole="button" accessibilityLabel={`Shop, ${wallet(data)} Moolah`}
+        style={{backgroundColor:p.rose,paddingHorizontal:11,minHeight:44,justifyContent:'center',borderRadius:18}}>
+        <Copy kind="meta" color={p.red}>{wallet(data)} Moolah</Copy>
       </Pressable>
-
-      <Section title="For your shift">
-        <Card>
-          <Row label="Continue Baton" detail={remaining === 0 ? 'Mid-shift checklist complete' : `Front of House · ${remaining} left in Mid shift`}
-            icon="baton" onPress={() => router.navigate('/baton')} />
-          <Divider />
-          <Row label="Running late or calling off?" detail="Contact the leadership team" icon="alert"
-            onPress={() => router.push({ pathname: '/request', params: { kind: 'call-off' } })} />
-          <Divider />
-          <Row label={demo.training ? 'Training complete' : 'Your training'} detail="Guest handoff refresher" icon="book"
-            onPress={() => router.push('/training')} />
-        </Card>
-      </Section>
-
-      <Section title="Around the team" action={<TextButton label="Team feed" onPress={() => router.navigate('/team')} />}>
-        <Card>
-          <Row label="Friday team huddle" detail="Announcement from Waterfront Leadership" icon="megaphone"
-            onPress={() => router.navigate('/team')} />
-          <Divider />
-          <Row label="Give a shout-out" detail="Recognize a teammate" icon="heart"
-            onPress={() => router.push({ pathname: '/request', params: { kind: 'shout-out' } })} />
-        </Card>
-      </Section>
-      <Badge>Waterfront demo</Badge>
-    </Screen>
-  );
+    </View>
+    <Lead eyebrow={dayLabel(today).toUpperCase()} title={`Hey, ${data.person.first}.`}>
+      <Copy color={p.muted}>{data.mode==='manager'?'You’re in the sample leader workspace.':'Here’s what’s happening at Waterfront.'}</Copy>
+    </Lead>
+    <Card style={{padding:9,flexDirection:'row',alignItems:'center',gap:8}}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Open Team Highlight, Noah" onPress={()=>open('person',{id:spotlight.id})} style={{width:49,alignItems:'center',gap:2}}>
+        <Avatar person={spotlight} size={32}/>
+        <Copy kind="meta" style={{fontSize:10}}>Highlight</Copy>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Open all shout-outs" onPress={()=>open('shoutouts')}
+        style={{minHeight:48,flex:1,backgroundColor:p.subtle,borderRadius:13,paddingHorizontal:8,flexDirection:'row',alignItems:'center',gap:6}}>
+        <Icon name="megaphone" size={17} color={p.red}/>
+        <View style={{flex:1}}><Copy kind="meta" style={{fontWeight:'700'}}>{shoutName? `${displayName(shoutName)} · ${highlighted.amount} Moolah` : 'Team recognition'}</Copy>
+          {highlighted && <Copy kind="meta" color={p.muted} style={{fontSize:10}}>{highlighted.title}</Copy>}</View>
+        <Icon name="chevron" size={14} color={p.muted}/>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Give a shout-out" onPress={()=>open('compose',{kind:'Shout-out'})}
+        style={{width:45,minHeight:46,alignItems:'center',justifyContent:'center',borderRadius:13,backgroundColor:p.rose}}>
+        <Icon name="plus" color={p.red}/>
+      </Pressable>
+    </Card>
+    <Pressable accessibilityRole="button" accessibilityLabel="View today’s schedule" onPress={()=>router.navigate({pathname:'/schedule',params:{date:upcoming?.date??today}})}
+      style={({pressed})=>({backgroundColor:'#741d3f',borderRadius:26,padding:20,gap:12,overflow:'hidden',opacity:pressed?.83:1})}>
+      <View pointerEvents="none" style={{position:'absolute',width:211,height:211,borderRadius:120,borderWidth:1,borderColor:'#ffbcd44d',right:-55,top:-40}}/>
+      <View pointerEvents="none" style={{position:'absolute',width:171,height:171,borderRadius:110,borderWidth:1,borderColor:'#ffbcd44d',right:-37,top:-20}}/>
+      <Copy kind="eyebrow" color="#ffd6e3">{upcoming?.date===today?'YOUR SHIFT':upcoming? dayLabel(upcoming.date).toUpperCase():'SCHEDULE'}</Copy>
+      <Copy kind="heading" color="#ffffff" style={{fontSize:29,lineHeight:36}}>{first && last?blockLabel(first.start,last.end):'No shift on the board'}</Copy>
+      <Copy kind="label" color="#fff1f4">{first?`${areaNames[first.area]} · ${first.position} first`:'Open Schedule to see the week.'}</Copy>
+      <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
+        <Copy kind="meta" color="#fff1f4">View position changes</Copy><Icon name="arrow" color="#ffffff"/>
+      </View>
+    </Pressable>
+    <Section title="For this shift">
+      <Card>
+        <Row label="Baton checklists" detail={demo.cloudEnabled?'Your checklist syncs across launches':'Sample opening, handoff, and closing tasks'}
+          icon="baton" onPress={()=>router.push('/baton')}/>
+        <Divider/>
+        <Row label="Running late or calling off?" detail="Send to the sample leader inbox" icon="alert" onPress={()=>router.push({pathname:'/request',params:{kind:'call-off'}})}/>
+        <Divider/>
+        <Row label="Team Slack" detail="Opens the Waterfront Slack workspace" icon="chat" onPress={()=>router.push({pathname:'/resources',params:{section:'slack'}})}/>
+        {data.mode==='manager'&&<><Divider/><Row label="Leadership" detail="Review requests, positions and training" icon="lock" onPress={()=>router.push('/leadership')}/></>}
+      </Card>
+    </Section>
+    {notice && <Section title="Around the team"><Card><Row label={notice.title} detail={notice.body} icon="megaphone" onPress={()=>router.navigate('/team')}/></Card></Section>}
+  </Screen>;
 }
-
-const styles = StyleSheet.create({
-  top: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
-  topActions: { flexDirection: 'row', gap: 7, alignItems: 'center' },
-  wallet: { minHeight: 44, flexDirection: 'row', gap: 5, alignItems: 'center', paddingHorizontal: 9, borderRadius: 20 },
-  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  shift: { borderRadius: 27, padding: 20, gap: 3, overflow: 'hidden', backgroundColor: '#9b2044' },
-  shiftLabel: { flexDirection: 'row', gap: 7, alignItems: 'center' },
-  orbit: { position: 'absolute', width: 190, height: 190, right: -15, top: -22 },
-  shiftFooter: { marginTop: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  arrow: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff26' },
-});

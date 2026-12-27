@@ -6,6 +6,7 @@ const paths = {
   baton: 'M5.2 19a2.4 2.4 0 0 1 0-3.4L15.6 5.2A2.4 2.4 0 1 1 19 8.6L8.6 19a2.4 2.4 0 0 1-3.4 0ZM12 8.8l3.4 3.4M7.4 13.4l3.4 3.4M4.5 7.5h4m-2-2v4',
   schedule: 'M7.5 3.5v3m9-3v3M4 9h16M6.5 5.5h11A2.5 2.5 0 0 1 20 8v10a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18V8a2.5 2.5 0 0 1 2.5-2.5Zm2.2 9.6 2 2 4.6-4.6',
   team: 'M14.5 5.5a2.5 2.5 0 0 1 0 4.7m2 3.3a3.5 3.5 0 0 1 3.5 3.5v1m-4.5 1.5H4.5a1 1 0 0 1-1-1V17a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4v1.5a1 1 0 0 1-1 1ZM13 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  profile: 'M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   more: 'M5 12h.01m6.99 0h.01m6.99 0h.01',
   arrow: 'M4.5 12h14m-5-5 5 5-5 5',
   back: 'M19.5 12h-14m5-5-5 5 5 5',
@@ -46,8 +47,7 @@ export function Icon({ name, color = '#261a1e', size = 22 }: {
 
 export const tabs = [
   { route: 'today', label: 'Today', icon: 'today' },
-  { route: 'baton', label: 'Baton', icon: 'baton' },
   { route: 'schedule', label: 'Schedule', icon: 'schedule' },
   { route: 'team', label: 'Team', icon: 'team' },
-  { route: 'more', label: 'More', icon: 'more' },
+  { route: 'profile', label: 'Profile', icon: 'profile' },
 ] as const;

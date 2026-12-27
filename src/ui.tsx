@@ -3,10 +3,11 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './icons';
 import { useDemo } from './demo';
+import { useV2Theme } from './v2/state';
 
 const light = {
-  bg: '#f7f4f1', card: '#fffdfb', text: '#261b20', muted: '#6b5e64', border: '#e8dfdf',
-  red: '#a91942', redOn: '#fff8f6', rose: '#f9e5e9', subtle: '#f1ebeb', glass: 'rgba(255,253,251,0.92)',
+  bg: '#f8f5ef', card: '#fffdf8', text: '#242229', muted: '#605b65', border: '#e8dfd6',
+  red: '#a21f46', redOn: '#fff8f6', rose: '#f7e2e8', subtle: '#efe8df', glass: 'rgba(255,253,251,0.92)',
 };
 const dark = {
   bg: '#181318', card: '#241b22', text: '#f8edf0', muted: '#c4b1b9', border: '#40313a',
@@ -14,7 +15,11 @@ const dark = {
 };
 
 export function usePalette() {
-  return useDemo().dark ? dark : light;
+  const systemDark = useDemo().dark;
+  const theme = useV2Theme();
+  if (theme === 'Midnight') return { ...dark, bg:'#141821', card:'#1d2430', border:'#364150', subtle:'#273042' };
+  if (theme === 'Rosé') return systemDark ? dark : { ...light, bg:'#fbf0f2', card:'#fff8f9', border:'#efdae2' };
+  return systemDark ? dark : light;
 }
 
 const typography = StyleSheet.create({
@@ -51,6 +56,7 @@ export function Brand() {
 export function Screen({ children, sheet = false }: { children: ReactNode; sheet?: boolean }) {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
+  const { signedIn, refresh, syncError, syncing } = useDemo();
   return (
     <ScrollView
       style={{ backgroundColor: palette.bg }}
@@ -63,7 +69,15 @@ export function Screen({ children, sheet = false }: { children: ReactNode; sheet
         paddingBottom: sheet ? Math.max(insets.bottom, 18) + 18 : 28,
       }}
     >
-      <View style={styles.content}>{children}</View>
+      <View style={styles.content}>
+        {syncError && (
+          <View accessibilityRole="alert" style={{ backgroundColor: palette.rose, borderRadius: 14, paddingHorizontal: 14, paddingTop: 10, paddingBottom: signedIn ? 0 : 10 }}>
+            <Copy kind="meta" color={palette.red}>{syncError}</Copy>
+            {signedIn && !syncing && <TextButton label="Refresh demo data" onPress={refresh} />}
+          </View>
+        )}
+        {children}
+      </View>
     </ScrollView>
   );
 }

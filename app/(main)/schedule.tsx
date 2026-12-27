@@ -1,88 +1,59 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { coworkers, forms, shifts, useDemo, type FormKind } from '../../src/demo';
-import { Icon } from '../../src/icons';
-import { Badge, Card, Copy, Divider, Row, Screen, Section, Title, usePalette } from '../../src/ui';
-
-const requestLinks = [
-  { kind: 'time-off', icon: 'schedule' },
-  { kind: 'availability', icon: 'clock' },
-  { kind: 'swap', icon: 'replay' },
-  { kind: 'meeting', icon: 'chat' },
-] as const;
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { Badge, Card, Copy, Divider, IconButton, Row, Screen, Section, TextButton, usePalette } from '../../src/ui';
+import { Choice, Choices, Lead, StatusNote } from '../../src/v2/components';
+import { areaNames, blockLabel, dayLabel, offsetDate, startOfWeek, storeToday } from '../../src/v2/data';
+import { useFeature } from '../../src/v2/navigation';
+import { scheduleBlocks, useV2 } from '../../src/v2/state';
 
 export default function Schedule() {
-  const router = useRouter();
-  const palette = usePalette();
-  const { requests } = useDemo();
-  const [selected, setSelected] = useState(0);
-  const [roster, setRoster] = useState(false);
-  const shift = shifts[selected];
-  const scheduleRequests = requests.filter(({ kind }) => requestLinks.some((link) => link.kind === kind));
+  const p=usePalette(), {data}=useV2(), router=useRouter(), open=useFeature();
+  const today = storeToday();
+  const {date: requestedDate}=useLocalSearchParams<{date?:string}>();
+  const [date,setDate]=useState(today);
+  useEffect(()=>{if(typeof requestedDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(requestedDate))setDate(requestedDate);},[requestedDate]);
+  const week=startOfWeek(date);
+  const blocks=scheduleBlocks(data,date).filter((block)=>block.person===data.person.id);
+  const requests=data.requests.filter((request)=>request.person===data.person.id);
 
-  function openRequest(kind: FormKind) {
-    router.push({ pathname: '/request', params: { kind } });
-  }
-
-  return (
-    <Screen>
-      <Title title="Schedule" subtitle="May 18–24 · Waterfront" />
-      <View style={{ flexDirection: 'row', gap: 7 }}>
-        {shifts.map((day, index) => (
-          <Pressable key={day.date} accessibilityRole="tab" accessibilityLabel={day.fullDate}
-            aria-selected={index === selected}
-            onPress={() => { setSelected(index); setRoster(false); }}
-            style={{ flex: 1, minHeight: 66, borderRadius: 16, borderWidth: 1, gap: 4, justifyContent: 'center',
-              alignItems: 'center', borderColor: index === selected ? palette.red : palette.border,
-              backgroundColor: index === selected ? palette.rose : palette.card }}>
-            <Copy kind="meta" color={index === selected ? palette.red : palette.muted}>{day.day}</Copy>
-            <Copy kind="heading" color={index === selected ? palette.red : palette.text}>{day.date}</Copy>
-          </Pressable>
-        ))}
-      </View>
-
-      <Card style={{ padding: 17, gap: 12 }}>
-        <Copy kind="eyebrow" color={palette.red}>{shift.fullDate.toUpperCase()}</Copy>
-        <Copy kind="heading" heading style={{ fontSize: 29, lineHeight: 34 }}>{shift.time || 'No shift scheduled'}</Copy>
-        {shift.time && (
-          <>
-            <Copy color={palette.muted}>{shift.area}</Copy>
-            {shift.position ? <Badge accent>{shift.position}</Badge> :
-              <Copy kind="meta" color={palette.muted}>Positions are assigned the morning of your shift.</Copy>}
-            <Pressable accessibilityRole="button" aria-expanded={roster} onPress={() => setRoster(!roster)}
-              style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Icon name="team" color={palette.red} />
-              <Copy kind="label" style={{ flex: 1 }}>Who’s working</Copy>
-              <Icon name={roster ? 'down' : 'chevron'} color={palette.muted} size={16} />
-            </Pressable>
-            {roster && <View style={{ gap: 8 }}>
-              {coworkers.slice(0, selected % 2 === 0 ? 3 : 4).map((person) => (
-                <Copy key={person.name} kind="meta" color={palette.muted}>{person.name} · {person.role}</Copy>
-              ))}
-            </View>}
-          </>
-        )}
+  return <Screen>
+    <Lead eyebrow="WATERFRONT" title="Schedule" action={<IconButton label="Team calendar" icon="schedule" onPress={()=>open('calendar')}/>}>
+      <Copy color={p.muted}>Your shifts and position changes.</Copy>
+    </Lead>
+    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6}}>
+      <IconButton label="Previous week" icon="back" onPress={()=>setDate(offsetDate(date,-7))}/>
+      <Copy kind="label" style={{flex:1,textAlign:'center'}}>
+        {dayLabel(week,{month:'short',day:'numeric'})}–{dayLabel(offsetDate(week,6),{month:'short',day:'numeric'})}
+      </Copy>
+      {week!==startOfWeek(today) && <TextButton label="Today" onPress={()=>setDate(today)}/>}
+      <IconButton label="Next week" icon="arrow" onPress={()=>setDate(offsetDate(date,7))}/>
+    </View>
+    <Choices>{Array.from({length:7},(_,i)=>{
+      const day=offsetDate(week,i);
+      return <Choice key={day} label={dayLabel(day,{weekday:'short',day:'numeric'})} selected={date===day} onPress={()=>setDate(day)}/>;
+    })}</Choices>
+    <Section title={dayLabel(date)}>
+      <Card>
+        {blocks.length===0 ? <Row label="No shift scheduled" detail="Choose another day to see assignments." icon="clock"/> :
+          blocks.map((block,i)=>block && <View key={block.id}>
+            {i>0&&<Divider/>}
+            <Row label={block.position} detail={`${blockLabel(block.start,block.end)} · ${areaNames[block.area]}`} icon="clock"/>
+          </View>)}
+        <Divider/>
+        <Row label="Who’s working" detail="Front of House, Back of House and Leadership" icon="team" onPress={()=>open('roster',{date})}/>
       </Card>
-
-      <Section title="Requests and meetings">
-        <Card>
-          {requestLinks.map((item, index) => (
-            <View key={item.kind}>
-              {index > 0 && <Divider />}
-              <Row label={forms[item.kind].title} icon={item.icon} onPress={() => openRequest(item.kind)} />
-            </View>
-          ))}
-        </Card>
-        {scheduleRequests.length > 0 && <Card>
-          {scheduleRequests.map((request, index) => (
-            <View key={index}>
-              {index > 0 && <Divider />}
-              <Row label={forms[request.kind].title} detail={request.details} trailing={<Badge accent>Pending</Badge>} />
-            </View>
-          ))}
-        </Card>}
-      </Section>
-    </Screen>
-  );
+    </Section>
+    {data.mode==='manager'&&<Card><Row label="Edit demo assignments" icon="settings" onPress={()=>open('schedule-editor',{date})}/></Card>}
+    <Section title="Requests and meetings">
+      <Card>
+        <Row label="Request time off" icon="schedule" onPress={()=>router.push({pathname:'/request',params:{kind:'time-off'}})}/>
+        <Divider/><Row label="Change availability" icon="clock" onPress={()=>router.push({pathname:'/request',params:{kind:'availability'}})}/>
+        <Divider/><Row label="Request a shift swap" icon="replay" onPress={()=>router.push({pathname:'/request',params:{kind:'swap'}})}/>
+        <Divider/><Row label="Meet with a leader" icon="chat" onPress={()=>router.push({pathname:'/request',params:{kind:'meeting'}})}/>
+      </Card>
+      {!!requests.length&&<Card>{requests.map((request)=><Row key={request.id} label={request.kind} detail={request.detail} trailing={<Badge>{request.status}</Badge>}/>)}</Card>}
+    </Section>
+    <StatusNote text="Demo schedule · editable sample shifts. Live HotSchedules and calendar sync are pending operator setup." icon="schedule"/>
+  </Screen>;
 }

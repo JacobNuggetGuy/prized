@@ -1,0 +1,159 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { randomUUID } from 'expo-crypto';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useDemo } from '../demo';
+import {
+  demoBounties, offsetDate, startOfWeek, storeToday, team, weekBlocks, type Area, type Bounty, type CalendarEvent,
+  type FeedItem, type Infraction, type Person, type Receipt, type ScheduleBlock, type TrainingEntry, type WorkRequest,
+} from './data';
+
+export type Track = { id: string; title: string; artist: string; url: string };
+export type ProfileData = { photo?: string; passions: string[]; position: string; menu: string; sauce: string; tracks: Track[]; font: 'System' | 'Editorial'; theme: 'Waterfront' | 'Rosé' | 'Midnight' };
+export type Mode = 'employee' | 'manager';
+const storageKey = 'prized.walkthrough.v2.1';
+const openingBalance = 65;
+const blankProfile: ProfileData = { passions: [], position: '', menu: '', sauce: '', tracks: [], font: 'System', theme: 'Waterfront' };
+
+function starter() {
+  const today = storeToday();
+  return {
+    mode: null as Mode | null,
+    toured: false,
+    person: team[4],
+    leaderRequested: false,
+    profile: { ...blankProfile, passions: ['Photography','Cooking'], position: 'Register', menu: 'Chick-fil-A® Chicken Sandwich', sauce: 'Garden Herb Ranch Sauce' },
+    balances: Object.fromEntries(team.map((member) => [member.id, openingBalance])) as Record<string, number>,
+    orders: [] as Receipt[],
+    enabled: [] as string[],
+    checkIns: [offsetDate(today,-1),offsetDate(today,-2)] as string[],
+    likes: [] as string[],
+    feed: [
+      { id:'notice', author:'jessica', type:'Announcement', title:'Friday team huddle', body:'Meet near Register before the afternoon handoff. We’ll cover weekend stations and training.', time:'Today' },
+      { id:'thank', author:'mallory', type:'Shout-out', title:'A great handoff', body:'Thanks for sticking around to help the next team get set up.', recipient:'jacob', amount:25, time:'Yesterday' },
+      { id:'complete', author:'noah', type:'Bounty', title:'Beverage station reset', body:'The counter and drip trays are ready for the next shift.', bounty:'drinks', time:'Yesterday' },
+    ] as FeedItem[],
+    bounties: demoBounties as Bounty[],
+    requests: [
+      { id:'request-noah', person:'noah', kind:'Running late or calling off', detail:'Sample: I expect to be about 15 minutes late.', status:'Pending' },
+      { id:'request-training', person:'noah', kind:'Request time off', detail:'Sample: Requesting next Thursday afternoon off.', status:'Pending' },
+    ] as WorkRequest[],
+    training: [
+      { id:'jacob-training', person:'jacob', title:'Guest handoff refresher', status:'In training' },
+      { id:'noah-training', person:'noah', title:'Coach a new team member', status:'Completed', rating:4 },
+    ] as TrainingEntry[],
+    infractions: [] as Infraction[],
+    assignments: {} as Record<string,ScheduleBlock | null>,
+    events: [
+      { id:'promotion', date:today, kind:'Promotion', title:'Seasonal menu spotlight', detail:'Show the seasonal drinks at the counter.' },
+      { id:'spirit', date:offsetDate(today,2), kind:'Spirit night', title:'Neighborhood Spirit Night', detail:'Sample fundraiser from 5–7 PM.' },
+      { id:'employee', date:offsetDate(today,5), kind:'Employee event', title:'Team huddle', detail:'Meet near Register at 2 PM.' },
+    ] as CalendarEvent[],
+  };
+}
+export type V2State = ReturnType<typeof starter>;
+type V2Context = {
+  data: V2State; ready: boolean; storageError: string | null;
+  update: (derive:(previous:V2State)=>V2State)=>boolean;
+  start: (mode:Mode,person?:Person,requestLeader?:boolean)=>Promise<boolean>;
+  switchRole: ()=>void; reset: ()=>Promise<boolean>;
+};
+const Context = createContext<V2Context | null>(null);
+
+export function V2Provider({ children }: { children: ReactNode }) {
+  const demo = useDemo();
+  const [data,setData] = useState(starter);
+  const [ready,setReady] = useState(false);
+  const [storageError,setStorageError] = useState<string | null>(null);
+  const current = useRef(data);
+  const writes = useRef(Promise.resolve());
+
+  useEffect(() => {
+    let live = true;
+    void AsyncStorage.getItem(storageKey).then((value) => {
+      if (!live || !value) return;
+      current.current = JSON.parse(value) as V2State;
+      setData(current.current);
+    }).catch(() => { if (live) setStorageError('The saved walkthrough could not be opened.'); })
+      .finally(() => { if (live) setReady(true); });
+    return () => { live = false; };
+  }, []);
+
+  function update(derive: (previous:V2State)=>V2State) {
+    const next = derive(current.current);
+    if (next === current.current) return false;
+    current.current = next;
+    setData(next);
+    const body = JSON.stringify(next);
+    writes.current = writes.current.catch(() => {}).then(() => AsyncStorage.setItem(storageKey,body))
+      .then(() => { setStorageError(null); }, () => { setStorageError('This change could not be saved on this device.'); });
+    return true;
+  }
+
+  async function start(mode:Mode, person?:Person, requestLeader = false) {
+    if (!await demo.signIn()) return false;
+    update((previous) => ({
+      ...previous, mode, toured: true, person: person ?? previous.person,
+      ...(person ? { leaderRequested: requestLeader, profile: { ...blankProfile, photo:person.photo },
+        balances: { ...previous.balances,[person.id]:openingBalance } } : {}),
+      checkIns: [...new Set([...previous.checkIns,storeToday()])],
+    }));
+    return true;
+  }
+
+  async function reset() {
+    if (!await demo.restart()) return false;
+    update(starter);
+    await writes.current;
+    return true;
+  }
+
+  return <Context.Provider value={{ data,ready,storageError,update,start,reset,
+    switchRole: () => update((previous) => ({...previous,mode:null})) }}>{children}</Context.Provider>;
+}
+
+export function useV2() {
+  const value = useContext(Context);
+  if (!value) throw new Error('Prized walkthrough state is missing.');
+  return value;
+}
+
+export function roster(data: V2State) {
+  return data.person.id === 'jacob' ? team.map((person) => person.id === 'jacob' ? data.person : person)
+    : [...team.filter((person) => person.id !== 'jacob'),data.person];
+}
+export const wallet = (data: V2State) => data.balances[data.person.id] ?? openingBalance;
+export const makeId = () => randomUUID();
+
+export function streaks(dates: string[], today = storeToday()) {
+  const unique = new Set(dates.filter((date) => new Date(date+'T12:00Z').getUTCDay() !== 0));
+  let best = 0;
+  for (const date of [...unique].sort()) {
+    let length = 1, previous = offsetDate(date,-1);
+    while (true) {
+      if (new Date(previous+'T12:00Z').getUTCDay() === 0) previous = offsetDate(previous,-1);
+      if (!unique.has(previous)) break;
+      length++;
+      previous = offsetDate(previous,-1);
+    }
+    best = Math.max(best,length);
+  }
+  let current = 0, date = unique.has(today) ? today : offsetDate(today,-1);
+  while (true) {
+    if (new Date(date+'T12:00Z').getUTCDay() === 0) date = offsetDate(date,-1);
+    if (!unique.has(date)) break;
+    current++;
+    date = offsetDate(date,-1);
+  }
+  return {current,best};
+}
+
+export const useV2Theme = () => useContext(Context)?.data.profile.theme ?? 'Waterfront';
+
+export function scheduleBlocks(data: V2State,date: string) {
+  const defaults = weekBlocks(startOfWeek(date),data.person.id,data.person.area);
+  const ids = new Set(defaults.map((block)=>block.id));
+  return defaults.map((block)=>Object.hasOwn(data.assignments,block.id)?data.assignments[block.id]:block)
+    .concat(Object.entries(data.assignments).filter(([id])=>!ids.has(id)).map(([,block])=>block))
+    .flatMap((block)=>block&&block.date===date?[block]:[])
+    .sort((left,right)=>left.start-right.start);
+}

@@ -7,10 +7,9 @@ export const unstable_settings = { initialRouteName: 'today' };
 
 const images = {
   today: require('../../assets/tabs/today.png'),
-  baton: require('../../assets/tabs/baton.png'),
   schedule: require('../../assets/tabs/schedule.png'),
   team: require('../../assets/tabs/team.png'),
-  more: require('../../assets/tabs/more.png'),
+  profile: require('../../assets/tabs/profile.png'),
 };
 
 export default function IOSTabs() {

@@ -1,34 +1,24 @@
-import { useDemo } from '../../src/demo';
+import { useRouter } from 'expo-router';
+import { Badge, Card, Divider, Row, Section } from '../../src/ui';
 import { Sheet } from '../../src/sheet';
-import { Badge, Button, Card, Copy, Divider, Row, Section, usePalette } from '../../src/ui';
+import { StatusNote } from '../../src/v2/components';
+import { useFeature } from '../../src/v2/navigation';
+import { useV2 } from '../../src/v2/state';
 
 export default function Leadership() {
-  const { leader, setLeader, requests, tasks, training } = useDemo();
-  const palette = usePalette();
-  const count = requests.filter((item) => item.kind !== 'post' && item.kind !== 'shout-out').length;
-  return (
-    <Sheet title="Leadership">
-      <Badge accent>Sample leader view</Badge>
-      {!leader ? (
-        <Card style={{ padding: 16, gap: 12 }}>
-          <Copy kind="heading" heading>Preview the shift dashboard</Copy>
-          <Copy color={palette.muted}>See how requests, checklist progress, and training could appear together for a leader.</Copy>
-          <Button label="Enter leader preview" onPress={() => setLeader(true)} icon="arrow" />
-        </Card>
-      ) : (
-        <>
-          <Section title="Shift overview">
-            <Card>
-              <Row label="Requests to review" detail={`${count} submitted in this demo`} icon="document" />
-              <Divider />
-              <Row label="Tasks checked off" detail={String(Object.values(tasks).filter(Boolean).length)} icon="baton" />
-              <Divider />
-              <Row label="Assigned training" detail={training ? 'Refresher completed' : 'Refresher in progress'} icon="book" />
-            </Card>
-          </Section>
-          <Button label="Exit leader preview" onPress={() => setLeader(false)} secondary />
-        </>
-      )}
-    </Sheet>
-  );
+  const {data}=useV2(),open=useFeature(),router=useRouter();
+  if(data.mode!=='manager')return <Sheet title="Leadership"><StatusNote text="Use the manager demo PIN to try the leadership workspace." icon="lock"/></Sheet>;
+  const pending=data.requests.filter((item)=>item.status==='Pending').length;
+  return <Sheet title="Leadership" subtitle="Waterfront manager walkthrough">
+    <Badge accent>Manager demo</Badge>
+    <Section title="Shift operations"><Card>
+      <Row label="Leader inbox" detail={`${pending} pending · call-offs and work requests`} icon="chat" onPress={()=>open('inbox')}/><Divider/>
+      <Row label="Schedule editor" detail="Change sample staff positions by time block" icon="schedule" onPress={()=>open('schedule-editor')}/><Divider/>
+      <Row label="Training" detail="In training, completed, ratings and plan" icon="book" onPress={()=>router.push('/training')}/><Divider/>
+      <Row label="Baton and bounties" detail="Post a task or review a submission" icon="baton" onPress={()=>router.push({pathname:'/baton',params:{view:'Bounties'}})}/><Divider/>
+      <Row label="Infraction review" detail="Issue and waive sample points" icon="lock" onPress={()=>open('infraction-editor')}/><Divider/>
+      <Row label="Team calendar" detail="Add and browse sample events" icon="schedule" onPress={()=>open('calendar')}/>
+    </Card></Section>
+    <StatusNote text="This workspace uses sample staff data. Live role approval, manager alerts, and medical review await operator setup."/>
+  </Sheet>;
 }
