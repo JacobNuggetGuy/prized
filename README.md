@@ -28,7 +28,7 @@ The web preview runs on port 3000. The iOS export verifies the JavaScript bundle
 
 Open [Build Prized IPA](https://github.com/JacobNuggetGuy/prized/actions/workflows/build-ipa.yml), select **Run workflow**, and choose `main`. After the run succeeds, download **Prized-iPhone-unsigned** from the run's **Artifacts** section and extract `Prized.ipa`.
 
-GitHub's macOS runner builds the app for a physical iPhone. A separate Ubuntu job checks the native build's checksum, packages it, verifies the IPA contents, and uploads the download with a SHA-256 checksum. If packaging fails after compilation succeeds, choose **Re-run failed jobs** to retry without compiling the app again.
+GitHub's macOS runner builds the app for a physical iPhone. The workflow uses Expo's precompiled iOS dependencies to reduce compilation time. If GitHub cannot assign an Apple Silicon runner, use **Run workflow** again and select `macos-26-intel`. A separate Ubuntu job checks the native build's checksum, packages it, verifies the IPA contents, and uploads the download with a SHA-256 checksum. If packaging fails after compilation succeeds, choose **Re-run failed jobs** to retry without compiling the app again.
 
 Sign the IPA with your sideloading tool before installation. The workflow uses no Apple credentials and keeps the downloadable IPA for 14 days.
 
