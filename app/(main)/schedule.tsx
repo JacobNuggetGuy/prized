@@ -21,6 +21,7 @@ export default function Schedule() {
     <Lead eyebrow="WATERFRONT" title="Schedule" action={<IconButton label="Team calendar" icon="schedule" onPress={()=>open('calendar')}/>}>
       <Copy color={p.muted}>Your shifts and position changes.</Copy>
     </Lead>
+    {data.mode==='manager'&&<Card><Row label="Edit positions" detail={dayLabel(date)} icon="settings" onPress={()=>open('schedule-editor',{date})}/></Card>}
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:6}}>
       <IconButton label="Previous week" icon="back" onPress={()=>setDate(offsetDate(date,-7))}/>
       <Copy kind="label" style={{flex:1,textAlign:'center'}}>
@@ -44,7 +45,6 @@ export default function Schedule() {
         <Row label="Who’s working" detail="Front of House, Back of House and Leadership" icon="team" onPress={()=>open('roster',{date})}/>
       </Card>
     </Section>
-    {data.mode==='manager'&&<Card><Row label="Edit demo assignments" icon="settings" onPress={()=>open('schedule-editor',{date})}/></Card>}
     <Section title="Requests and meetings">
       <Card>
         <Row label="Request time off" icon="schedule" onPress={()=>router.push({pathname:'/request',params:{kind:'time-off'}})}/>

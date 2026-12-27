@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './icons';
@@ -53,12 +53,13 @@ export function Brand() {
   );
 }
 
-export function Screen({ children, sheet = false }: { children: ReactNode; sheet?: boolean }) {
+export function Screen({ children, sheet = false, scrollRef }: { children: ReactNode; sheet?: boolean; scrollRef?: Ref<ScrollView> }) {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
   const { signedIn, refresh, syncError, syncing } = useDemo();
   return (
     <ScrollView
+      ref={scrollRef}
       style={{ backgroundColor: palette.bg }}
       automaticallyAdjustsScrollIndicatorInsets
       keyboardShouldPersistTaps="handled"
@@ -155,8 +156,8 @@ export function TextButton({ label, onPress }: { label: string; onPress: () => v
   );
 }
 
-export function Row({ label, detail, icon, onPress, trailing }: {
-  label: string; detail?: string; icon?: IconName; onPress?: () => void; trailing?: ReactNode;
+export function Row({ label, detail, icon, onPress, trailing, selected }: {
+  label: string; detail?: string; icon?: IconName; onPress?: () => void; trailing?: ReactNode; selected?: boolean;
 }) {
   const palette = usePalette();
   const content = (
@@ -171,7 +172,7 @@ export function Row({ label, detail, icon, onPress, trailing }: {
   );
   if (!onPress) return <View style={styles.row}>{content}</View>;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected }} onPress={onPress}
       style={({ pressed }) => [styles.row, { backgroundColor: pressed ? palette.subtle : 'transparent' }]}>{content}</Pressable>
   );
 }

@@ -94,7 +94,7 @@ export function weekBlocks(week: string, personId: string, personArea: Area): Sc
       const area = person === personId ? personArea : areaFor(person,day);
       const choices = positions[area];
       const first = person === personId && day % 2 === 0 ? 855 : 840;
-      const finish = person === personId ? 1260 : 1200;
+      const finish = person === personId ? 1260 : person === 'noah' ? 1185 : 1200;
       return [first,960,1080,1200].filter((start) => start < finish).map((start,j) => ({
         id: `${date}-${person}-${start}`, person, date, area, position: choices[(index+j+day)%choices.length],
         start, end: Math.min(finish, Math.floor(start/120)*120+120),

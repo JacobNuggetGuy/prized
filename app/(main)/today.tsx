@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
 import { useDemo } from '../../src/demo';
 import { Icon } from '../../src/icons';
-import { Brand, Card, Copy, Divider, Row, Screen, Section, usePalette } from '../../src/ui';
+import { Brand, Card, Copy, Divider, Row, Screen, Section, TextButton, usePalette } from '../../src/ui';
 import { Avatar, Lead } from '../../src/v2/components';
 import { areaNames, blockLabel, dayLabel, displayName, offsetDate, storeToday, team } from '../../src/v2/data';
 import { useFeature } from '../../src/v2/navigation';
@@ -23,6 +23,7 @@ export default function Today() {
   const highlighted=highlights[index%Math.max(highlights.length,1)];
   const people=roster(data);
   const shoutName=people.find((person)=>person.id===highlighted?.recipient);
+  const pendingRequests=data.requests.filter((request)=>request.status==='Pending').length;
   useEffect(()=>{
     let live=true;
     void AccessibilityInfo.isReduceMotionEnabled().then((reduced)=>{if(live)setMotion(!reduced);});
@@ -44,8 +45,17 @@ export default function Today() {
       </Pressable>
     </View>
     <Lead eyebrow={dayLabel(today).toUpperCase()} title={`Hey, ${data.person.first}.`}>
-      <Copy color={p.muted}>{data.mode==='manager'?'You’re in the sample leader workspace.':'Here’s what’s happening at Waterfront.'}</Copy>
+      <Copy color={p.muted}>{data.mode==='manager'?'Here’s what needs your attention at Waterfront.':'Here’s what’s happening at Waterfront.'}</Copy>
     </Lead>
+    {data.mode==='manager' && <Section title="Manage the shift">
+      <Card>
+        <Row label="Edit positions" detail="Assign teammates to stations" icon="schedule" onPress={()=>open('schedule-editor')}/>
+        <Divider/>
+        <Row label="Leader inbox" detail={pendingRequests ? `${pendingRequests} ${pendingRequests===1?'request':'requests'} to review` : 'You’re caught up'}
+          icon="chat" onPress={()=>open('inbox')}/>
+      </Card>
+      <TextButton label="All leader tools" onPress={()=>router.push('/leadership')}/>
+    </Section>}
     <Card style={{padding:9,flexDirection:'row',alignItems:'center',gap:8}}>
       <Pressable accessibilityRole="button" accessibilityLabel="Open Team Highlight, Noah" onPress={()=>open('person',{id:spotlight.id})} style={{width:49,alignItems:'center',gap:2}}>
         <Avatar person={spotlight} size={32}/>
@@ -82,7 +92,6 @@ export default function Today() {
         <Row label="Running late or calling off?" detail="Send to the sample leader inbox" icon="alert" onPress={()=>router.push({pathname:'/request',params:{kind:'call-off'}})}/>
         <Divider/>
         <Row label="Team Slack" detail="Opens the Waterfront Slack workspace" icon="chat" onPress={()=>router.push({pathname:'/resources',params:{section:'slack'}})}/>
-        {data.mode==='manager'&&<><Divider/><Row label="Leadership" detail="Review requests, positions and training" icon="lock" onPress={()=>router.push('/leadership')}/></>}
       </Card>
     </Section>
     {notice && <Section title="Around the team"><Card><Row label={notice.title} detail={notice.body} icon="megaphone" onPress={()=>router.navigate('/team')}/></Card></Section>}

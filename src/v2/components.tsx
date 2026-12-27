@@ -1,5 +1,5 @@
 import { Image, Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Badge, Copy, usePalette } from '../ui';
 import { Icon, type IconName } from '../icons';
 import { displayName, type Person } from './data';
@@ -32,11 +32,11 @@ export function Lead({ eyebrow,title,children,action }: { eyebrow:string; title:
   );
 }
 
-export function Field({ label,note,...props }: TextInputProps & { label:string; note?:string }) {
+export function Field({ label,note,inputRef,...props }: TextInputProps & { label:string; note?:string; inputRef?:Ref<TextInput> }) {
   const p = usePalette();
   return <View style={{gap:6}}>
     <Copy kind="label">{label}</Copy>
-    <TextInput accessibilityLabel={label} placeholderTextColor={p.muted}
+    <TextInput ref={inputRef} accessibilityLabel={label} placeholderTextColor={p.muted}
       style={{minHeight:49,paddingHorizontal:13,paddingVertical:10,borderRadius:14,borderWidth:1,borderColor:p.border,
         backgroundColor:p.card,color:p.text,fontSize:16,...(props.multiline ? {minHeight:92,textAlignVertical:'top' as const} : {})}}
       {...props} />

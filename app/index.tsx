@@ -1,14 +1,13 @@
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { demoPin, useDemo } from '../src/demo';
 import { Icon } from '../src/icons';
-import { Rosie, type Mood } from '../src/rosie';
+import { Rosie, useReduceMotion, type Mood } from '../src/rosie';
 import { Badge, Brand, Button, Copy, IconButton, Screen, TextButton, usePalette } from '../src/ui';
-import { Avatar, Choice, Choices, Field, Message } from '../src/v2/components';
-import { leaderPin, type Area, type Person } from '../src/v2/data';
-import { selectPhoto } from '../src/v2/photo';
-import { makeId, useV2, type Mode } from '../src/v2/state';
+import { leaderPin, type Person } from '../src/v2/data';
+import { Enrollment } from '../src/v2/enrollment';
+import { useV2, type Mode } from '../src/v2/state';
 
 const steps = [
   { title:'Hey there, I’m Rosie.', body:'I keep the floors clean. Let me show you where to find everything for your shift.', label:'Meet Prized', mood:'hello' },
@@ -18,7 +17,6 @@ const steps = [
 ] satisfies {title:string;body:string;label:string;mood:Mood;tab?:string;rows?:string[]}[];
 
 const keys = ['1','2','3','4','5','6','7','8','9','','0','delete'];
-const colors = ['#ac3056','#655688','#236d65','#89513d'];
 
 function GuideArt({ step }: {step:number}) {
   const p = usePalette();
@@ -29,13 +27,7 @@ function GuideArt({ step }: {step:number}) {
   const side = useRef(new Animated.Value(0)).current;
   const down = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(1)).current;
-  const [reduce,setReduce] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((value) => { if (live) setReduce(value); });
-    const listener = AccessibilityInfo.addEventListener('reduceMotionChanged',setReduce);
-    return () => { live = false; listener.remove(); };
-  },[]);
+  const reduce = useReduceMotion();
   useEffect(() => {
     const x = step===0 ? 0 : step===2 ? -travel*.83 : travel*.86;
     const y = step===0 ? 1 : step===3 ? -68 : 68;
@@ -75,15 +67,9 @@ export default function Onboarding() {
   const [step,setStep] = useState(0);
   const [scene,setScene] = useState<'tour'|'pin'|'unknown'|'enroll'|'welcome'>('tour');
   const [pin,setPin] = useState('');
-  const [first,setFirst] = useState('');
-  const [last,setLast] = useState('');
-  const [area,setArea] = useState<Area>('FOH');
-  const [color,setColor] = useState(colors[0]);
-  const [photo,setPhoto] = useState<string>();
   const [requestLeader,setRequestLeader] = useState(false);
   const [mode,setMode] = useState<Mode>('employee');
   const [newPerson,setNewPerson] = useState<Person>();
-  const [message,setMessage] = useState('');
   const actual = scene==='tour' && v2.data.toured ? 'pin' : scene;
   const page=steps[step];
 
@@ -97,14 +83,14 @@ export default function Onboarding() {
     else setScene('unknown');
     setPin('');
   }
-  function enroll() {
-    if(!first.trim() || !last.trim()) {setMessage('Enter a first and last name to continue.');return;}
-    setNewPerson({id:makeId(),first:first.trim(),last:last.trim(),area,role:'Team member',color,photo});
+  function enroll(person: Person, leaderRequested: boolean) {
+    setNewPerson(person);
+    setRequestLeader(leaderRequested);
     setMode('employee');
-    setMessage('');
     setScene('welcome');
   }
   if (!v2.ready || demo.starting) return <Screen><Brand /><Copy kind="heading">Opening Prized…</Copy></Screen>;
+  if (actual==='enroll') return <Enrollment onBack={()=>setScene('unknown')} onFinish={enroll}/>;
 
   return <Screen>
     <View style={styles.layout}>
@@ -147,27 +133,12 @@ export default function Onboarding() {
         <Button label="Add me to the demo" onPress={()=>setScene('enroll')}/>
         <Button label="Try another PIN" secondary onPress={()=>setScene('pin')}/>
       </>}
-      {actual==='enroll' && <>
-        <Copy kind="title" heading>Make yourself at home.</Copy>
-        <Copy color={p.muted}>What should we call you when the shift gets busy?</Copy>
-        <Field label="First name" maxLength={40} value={first} onChangeText={setFirst}/>
-        <Field label="Last name" maxLength={40} value={last} onChangeText={setLast}/>
-        <Choices>{(['FOH','BOH'] as const).map((value)=><Choice key={value} label={value==='FOH'?'Front of House':'Back of House'} selected={area===value} onPress={()=>setArea(value)}/>)}</Choices>
-        <Copy kind="label">Put a face to the name</Copy>
-        <Choices>{colors.map((item,i)=><Choice key={item} label={['Rose','Iris','Pine','Clay'][i]} selected={color===item} onPress={()=>setColor(item)}/>)}</Choices>
-        <Avatar person={{id:'preview',first:first||'You',last,area,role:'Team member',color,photo}} size={60}/>
-        <Button label="Choose profile photo" secondary onPress={async()=>{try{const chosen=await selectPhoto();if(chosen)setPhoto(chosen);}catch{setMessage('The photo could not be opened. Try another photo.');}}}/>
-        <Choice label={requestLeader?'Leader access requested':'Request leader access'} selected={requestLeader} onPress={()=>setRequestLeader(!requestLeader)}/>
-        <Copy kind="meta" color={p.muted}>Leader requests are for operator review. The manager demo PIN opens the sample leader tools.</Copy>
-        {message && <Message text={message}/>}
-        <Button label="Finish setup" onPress={enroll}/>
-      </>}
       {actual==='welcome' && <>
         <View style={[styles.art,{backgroundColor:p.rose}]}><Rosie mood="cheer" /></View>
         <Copy kind="title" heading style={styles.center}>Welcome to Prized.</Copy>
         <Copy color={p.muted} style={styles.center}>{mode==='manager'?'Your sample leadership workspace is ready.':'You’re ready for your next shift.'}</Copy>
         <Button label={demo.syncing?'Opening…':'Open Prized'} icon="arrow" disabled={demo.syncing} onPress={()=>{void v2.start(mode,newPerson,requestLeader);}}/>
-        <TextButton label="Back to PIN" onPress={()=>{setNewPerson(undefined);setScene('pin');}}/>
+        <TextButton label="Back to PIN" onPress={()=>{setNewPerson(undefined);setRequestLeader(false);setScene('pin');}}/>
       </>}
     </View>
   </Screen>;

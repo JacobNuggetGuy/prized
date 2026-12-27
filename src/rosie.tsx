@@ -1,6 +1,26 @@
+import { useEffect, useState } from 'react';
+import { AccessibilityInfo, Platform } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 export type Mood = 'hello' | 'curious' | 'focused' | 'cheer' | 'oops';
+
+export function useReduceMotion() {
+  const [reduced, setReduced] = useState(true);
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const refresh = () => setReduced(preference.matches);
+      refresh();
+      preference.addEventListener('change', refresh);
+      return () => preference.removeEventListener('change', refresh);
+    }
+    let mounted = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then((value) => { if (mounted) setReduced(value); }).catch(() => {});
+    const listener = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
+    return () => { mounted = false; listener.remove(); };
+  }, []);
+  return reduced;
+}
 
 export function Rosie({ mood, compact = false }: { mood: Mood; compact?: boolean }) {
   const smilingEyes = mood === 'cheer' || mood === 'hello';
