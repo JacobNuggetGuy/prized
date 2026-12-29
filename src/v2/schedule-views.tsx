@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, type ColorValue } from 'react-native';
 import { Badge, Button, Card, Copy, IconButton, Row, Section, TextButton, usePalette } from '../ui';
 import { Sheet } from '../sheet';
 import { Choice, Choices, Field, StatusNote } from './components';
@@ -19,7 +19,7 @@ export function Calendar() {
     const next=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+change,1,12));
     setDate(next.toISOString().slice(0,10));
   }
-  const tint:Record<EventKind,string>={'Promotion':p.red,'Spirit night':'#795aa2','Employee event':'#28786a'};
+  const tint:Record<EventKind,ColorValue>={'Promotion':p.red,'Spirit night':'#795aa2','Employee event':'#28786a'};
   function save() {
     if(!title.trim()||data.mode!=='manager')return;
     const id=makeId();

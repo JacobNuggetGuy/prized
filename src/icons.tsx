@@ -1,4 +1,5 @@
 import Svg, { Path } from 'react-native-svg';
+import type { ColorValue } from 'react-native';
 import { PlatformSymbol } from './platform-symbol';
 
 const paths = {
@@ -36,7 +37,7 @@ export type IconName = keyof typeof paths;
 
 export function Icon({ name, color = '#261a1e', size = 22 }: {
   name: IconName;
-  color?: string;
+  color?: ColorValue;
   size?: number;
 }) {
 

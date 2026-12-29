@@ -3,7 +3,7 @@
     "name": "Prized",
     "slug": "prized",
     "scheme": "prized",
-    "version": "4.0.0",
+    "version": "5.0.0",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "plugins": [
@@ -15,12 +15,25 @@
           "cameraPermission": false,
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#A21F46",
+          "image": "./assets/icon.png",
+          "imageWidth": 140,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#48182D",
+            "image": "./assets/icon.png"
+          }
+        }
       ]
     ],
     "ios": {
       "bundleIdentifier": "com.jacobnuggetguy.prized",
       "supportsTablet": true,
-      "buildNumber": "4"
+      "buildNumber": "5"
     },
     "web": {
       "bundler": "metro",

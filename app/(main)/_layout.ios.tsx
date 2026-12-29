@@ -14,7 +14,7 @@ const images = {
 export default function IOSTabs() {
   const palette = usePalette();
   return (
-    <NativeTabs tintColor={palette.red} iconColor={palette.muted}>
+    <NativeTabs minimizeBehavior="onScrollDown" tintColor={palette.red} iconColor={palette.muted}>
       {tabs.map((tab) => (
         <NativeTabs.Trigger key={tab.route} name={tab.route}>
           <NativeTabs.Trigger.Label>{tab.label}</NativeTabs.Trigger.Label>

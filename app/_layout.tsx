@@ -1,25 +1,33 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Platform } from 'react-native';
+import { useLayoutEffect } from 'react';
+import { Appearance, Platform } from 'react-native';
 import { DemoProvider, useDemo } from '../src/demo';
 import { V2Provider, useV2 } from '../src/v2/state';
-import { usePalette } from '../src/ui';
+import { usePalette, useStaticPalette } from '../src/ui';
 import { canEditPositions } from '../src/schedule/model';
 
 function Navigator() {
-  const { signedIn, dark, starting, syncError } = useDemo();
+  const { signedIn, dark, starting, syncError, appearance } = useDemo();
   const { ready,data } = useV2();
   const showApp = ready && !!data.mode && (signedIn || (!starting && !!syncError));
   const palette = usePalette();
+  const staticPalette = useStaticPalette();
   const darkNavigation = dark || data.profile.theme === 'Midnight';
   const base = darkNavigation ? DarkTheme : DefaultTheme;
-  const pageOptions = { headerShown: Platform.OS !== 'web', headerTintColor: palette.text,
-    headerStyle: { backgroundColor: palette.bg }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal' as const };
-  const editorOptions = { presentation: 'formSheet' as const, sheetAllowedDetents: [0.7, 1], sheetGrabberVisible: true };
+  const nativeAppearance = data.profile.theme === 'Midnight' ? 'dark' : appearance === 'system' ? 'unspecified' : appearance;
+  useLayoutEffect(() => {
+    if (Platform.OS === 'ios') Appearance.setColorScheme(nativeAppearance);
+  }, [nativeAppearance]);
+  const pageOptions = { headerShown: Platform.OS !== 'web', headerTintColor: staticPalette.text,
+    headerStyle: { backgroundColor: staticPalette.bg }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal' as const };
+  const editorOptions = { presentation: 'formSheet' as const, sheetAllowedDetents: [0.7, 1], sheetGrabberVisible: true,
+    headerShown: true, headerShadowVisible: false, headerTintColor: staticPalette.text, headerStyle: { backgroundColor: staticPalette.bg } };
 
   return (
-    <ThemeProvider value={{ ...base, colors: { ...base.colors, background: palette.bg, card: palette.card, primary: palette.red, text: palette.text, border: palette.border } }}>
+    <ThemeProvider value={{ ...base, colors: { ...base.colors, background: staticPalette.bg, card: staticPalette.card,
+      primary: staticPalette.red, text: staticPalette.text, border: staticPalette.border } }}>
       <StatusBar style={darkNavigation ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.bg } }}>
         <Stack.Protected guard={!showApp}>
@@ -27,7 +35,7 @@ function Navigator() {
         </Stack.Protected>
         <Stack.Protected guard={showApp}>
           <Stack.Screen name="(main)" />
-          <Stack.Screen name="(sheets)" options={{ presentation: 'formSheet', sheetAllowedDetents: [1], sheetGrabberVisible: true }} />
+          <Stack.Screen name="(sheets)" options={{ presentation: 'formSheet', sheetAllowedDetents: [0.5, 1], sheetGrabberVisible: true }} />
           <Stack.Screen name="team-roster" options={{ ...pageOptions, title: 'Who’s working' }}/>
         </Stack.Protected>
         <Stack.Protected guard={showApp && canEditPositions(data.mode)}>

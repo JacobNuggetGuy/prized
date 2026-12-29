@@ -57,6 +57,7 @@ export type V2State = ReturnType<typeof starter>;
 type V2Context = {
   data: V2State; ready: boolean; storageError: string | null;
   update: (derive:(previous:V2State)=>V2State)=>boolean;
+  whenSaved: () => Promise<boolean>;
   start: (mode:Mode,person?:Person,requestLeader?:boolean)=>Promise<boolean>;
   switchRole: ()=>void; reset: ()=>Promise<boolean>;
 };
@@ -68,7 +69,7 @@ export function V2Provider({ children }: { children: ReactNode }) {
   const [ready,setReady] = useState(false);
   const [storageError,setStorageError] = useState<string | null>(null);
   const current = useRef(data);
-  const writes = useRef(Promise.resolve());
+  const writes = useRef(Promise.resolve(true));
 
   useEffect(() => {
     let live = true;
@@ -89,8 +90,10 @@ export function V2Provider({ children }: { children: ReactNode }) {
     current.current = next;
     setData(next);
     const body = JSON.stringify(next);
-    writes.current = writes.current.catch(() => {}).then(() => AsyncStorage.setItem(storageKey,body))
-      .then(() => { setStorageError(null); }, () => { setStorageError('This change could not be saved on this device.'); });
+    writes.current = writes.current.then(() => AsyncStorage.setItem(storageKey,body))
+      .then(() => { setStorageError(null); return true; }, () => {
+        setStorageError('This change could not be saved on this device.'); return false;
+      });
     return true;
   }
 
@@ -112,7 +115,7 @@ export function V2Provider({ children }: { children: ReactNode }) {
     return true;
   }
 
-  return <Context.Provider value={{ data,ready,storageError,update,start,reset,
+  return <Context.Provider value={{ data,ready,storageError,update,start,reset,whenSaved: () => writes.current,
     switchRole: () => update((previous) => ({...previous,mode:null})) }}>{children}</Context.Provider>;
 }
 

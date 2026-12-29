@@ -1,5 +1,5 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { View } from 'react-native';
+import { View, type ColorValue } from 'react-native';
 import type { ReactElement } from 'react';
 import type { IconName } from './icons';
 
@@ -12,7 +12,7 @@ const symbols: Partial<Record<IconName, SymbolViewProps['name']>> = {
 };
 
 export function PlatformSymbol({ name, color, size, fallback }: {
-  name: IconName; color: string; size: number; fallback: ReactElement;
+  name: IconName; color: ColorValue; size: number; fallback: ReactElement;
 }) {
   const symbol = symbols[name];
   if (!symbol) return fallback;

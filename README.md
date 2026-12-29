@@ -1,6 +1,6 @@
-# Prized 4 for iPhone
+# Prized 5 for iPhone
 
-Prized is the Waterfront shift walkthrough. This review build retains Rosie and the four Today, Schedule, Team, and Profile tabs.
+Prized is the Waterfront shift walkthrough. This review build gives the four tabs native iPhone navigation stacks while preserving Rosie and the Setup Board. Moolah, calendar, new post, and settings actions live in the tab headers. The Team feed and roster can render long lists without mounting every row.
 
 | Role | Walkthrough PIN | Main entry |
 | --- | --- | --- |

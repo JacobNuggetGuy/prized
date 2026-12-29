@@ -122,13 +122,13 @@ export default function Onboarding() {
         <Copy color={p.muted} style={styles.center}>Demo codes · Staff {demoPin} · Shift lead {shiftLeadPin} · Manager {leaderPin}</Copy>
         <View accessibilityLabel={`${pin.length} of 6 digits entered`} style={styles.pinDots}>
           {Array.from({length:6},(_,i)=><View key={i} style={{width:15,height:15,borderRadius:8,
-            backgroundColor:i<pin.length?p.red:p.card,borderWidth:1.5,borderColor:p.border}}/>)}
+            backgroundColor:i<pin.length?p.red:p.subtle}}/>)}
         </View>
         <View style={styles.keypad}>
           {keys.map((key,i)=>key ? <Pressable key={key} onPress={()=>{haptic();setPin((value)=>key==='delete'?value.slice(0,-1):(value+key).slice(0,6));}}
             accessibilityRole="button" accessibilityLabel={key==='delete'?'Delete digit':key}
-            style={({pressed})=>[styles.key,{backgroundColor:p.card,borderColor:p.border,opacity:pressed?.65:1}]}>
-            {key==='delete'?<Icon name="erase" color={p.text}/>:<Copy kind="heading">{key}</Copy>}
+            style={({pressed})=>[styles.key,{backgroundColor:pressed?p.pressed:'transparent'}]}>
+            {key==='delete'?<Icon name="erase" color={p.text}/>:<Copy kind="heading" tabular style={{fontSize:28,lineHeight:34,fontWeight:'500'}}>{key}</Copy>}
           </Pressable>:<View key={i} style={styles.key}/>)}
         </View>
         <Button label="Continue with PIN" disabled={pin.length!==6} onPress={verify}/>
@@ -160,6 +160,6 @@ const styles=StyleSheet.create({
   preview:{width:185,borderRadius:21,borderWidth:1,padding:11,gap:6,
     boxShadow:'0px 8px 22px #47162b23'},
   pinDots:{flexDirection:'row',justifyContent:'center',gap:9},
-  keypad:{width:'100%',maxWidth:340,alignSelf:'center',flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:6},
-  key:{width:'31.5%',minHeight:45,borderRadius:13,borderWidth:1,borderColor:'transparent',alignItems:'center',justifyContent:'center'},
+  keypad:{width:'100%',maxWidth:276,alignSelf:'center',flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:8},
+  key:{width:'29%',aspectRatio:1,borderRadius:999,alignItems:'center',justifyContent:'center'},
 });

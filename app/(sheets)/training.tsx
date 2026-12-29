@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Badge, Button, Card, Copy, Row, Section, Segments, usePalette } from '../../src/ui';
+import { Badge, Button, Card, Copy, Row, Section, usePalette } from '../../src/ui';
+import { Segments } from '../../src/segments';
 import { Sheet } from '../../src/sheet';
 import { Choice, Choices, Field, StatusNote } from '../../src/v2/components';
 import { displayName } from '../../src/v2/data';

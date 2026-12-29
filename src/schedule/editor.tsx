@@ -2,12 +2,13 @@ import { useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Platform, View } from 'react-native';
-import { Badge, Button, Card, Copy, IconButton, Row, Screen, TextButton, Title, space, usePalette } from '../ui';
+import { Badge, Button, Card, Copy, Row, Screen, TextButton, space, usePalette } from '../ui';
 import { Choice, Choices, Field, Message, StatusNote } from '../v2/components';
 import { readTime } from '../v2/assignments';
 import { areaNames, blockLabel, displayName, timeLabel, type Area, type ScheduleBlock } from '../v2/data';
 import { draftRoster, editScheduleDay, makeId, roster, useV2 } from '../v2/state';
 import { Empty, ScheduleList } from './layout';
+import { SheetHeader } from '../sheet';
 import {
   assignPlacement, breakStation, canEditPositions, defaultWindows, getLanes, intersection, overlap, removePlacement, selectedDate,
   stationGroups, type Range,
@@ -110,9 +111,10 @@ export function SlotEditor() {
   if (!canEditPositions(data.mode)) return <Screen><StatusNote text="Position editing is available to managers and shift leads." icon="lock"/></Screen>;
 
   const selectedRanges = revision.shifts.filter((shift) => shift.person === person);
-  return <ScheduleList rows={picked ? [] : matches} header={<>
-    <Title title={station || 'Assign position'} subtitle={blockLabel(span.start, span.end)}
-      action={<IconButton label="Close assignment" icon="close" onPress={close}/>}/>
+  return <>
+    <SheetHeader title={station || 'Assign position'} dismissLabel="Close assignment" cancel fallBack="/setup"/>
+    <ScheduleList rows={picked ? [] : matches} header={<>
+    <Copy color={p.muted} tabular>{blockLabel(span.start, span.end)}</Copy>
     {!params.station && <Card>
       <Row label={station || 'Choose a station'} icon="schedule" onPress={() => setShowStations(!showStations)}/>
       {showStations && stations.map((item) => <Row key={item.label} label={item.label} selected={item.label === station}
@@ -124,12 +126,12 @@ export function SlotEditor() {
       {!matches.length && <Empty title="No eligible teammates" detail="Try a different search or include both departments."/>}
     </> : <>
       <Card>
-        <Row label={displayName(picked)} detail={selectedRanges.map((shift) => blockLabel(shift.start, shift.end)).join(' · ')} icon="team"
+        <Row tabular label={displayName(picked)} detail={selectedRanges.map((shift) => blockLabel(shift.start, shift.end)).join(' · ')} icon="team"
           onPress={() => { setPerson(''); setRating(undefined); setError(''); setConfirmRemove(false); }}/>
       </Card>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <View style={{ flexGrow: 1, flexBasis: 128 }}><Field label="Starts at" value={startText} onChangeText={changeStart} placeholder="2:00 PM" maxLength={12}/></View>
-        <View style={{ flexGrow: 1, flexBasis: 128 }}><Field label="Ends at" value={endText} onChangeText={(value) => { setEnd(value); setError(''); }}
+        <View style={{ flexGrow: 1, flexBasis: 128 }}><Field tabular label="Starts at" value={startText} onChangeText={changeStart} placeholder="2:00 PM" maxLength={12}/></View>
+        <View style={{ flexGrow: 1, flexBasis: 128 }}><Field tabular label="Ends at" value={endText} onChangeText={(value) => { setEnd(value); setError(''); }}
           placeholder="4:00 PM" maxLength={12}/></View>
       </View>
       <TextButton label="Fit to this window" onPress={() => choosePerson(person)}/>
@@ -147,9 +149,9 @@ export function SlotEditor() {
           <Button secondary label="Confirm removal" onPress={remove}/>
           <TextButton label="Keep assignment" onPress={() => setConfirmRemove(false)}/></>)}
     </>}
-  </>} render={({ item }) => <Row label={displayName(item.member)}
+  </>} render={({ item }) => <Row tabular label={displayName(item.member)}
     detail={`${blockLabel(item.shift.start, item.shift.end)} · ${areaNames[item.shift.area]}`}
-    trailing={item.busy ? <Badge>Assigned</Badge> : undefined} onPress={() => choosePerson(item.id)}/>}/>;
+    trailing={item.busy ? <Badge>Assigned</Badge> : undefined} onPress={() => choosePerson(item.id)}/>}/></>;
 }
 
 export function WindowEditor() {
@@ -176,11 +178,11 @@ export function WindowEditor() {
     if (changed) close();
     else setError('Choose an unused time range. A day can have up to 12 windows.');
   }
-  return <Screen sheet>
-    <Title title={entry ? 'Edit time window' : 'Add time window'} action={<IconButton label="Close time window" icon="close" onPress={close}/>}/>
+  return <Screen sheet nativeHeader>
+    <SheetHeader title={entry ? 'Edit time window' : 'Add time window'} dismissLabel="Close time window" cancel fallBack="/setup"/>
     <Field label="Window name" value={name} onChangeText={setName} maxLength={30} placeholder="Dinner"/>
-    <Field label="Starts at" value={startText} onChangeText={setStart} maxLength={12} placeholder="4:00 PM"/>
-    <Field label="Ends at" value={endText} onChangeText={setEnd} maxLength={12} placeholder="6:00 PM"/>
+    <Field tabular label="Starts at" value={startText} onChangeText={setStart} maxLength={12} placeholder="4:00 PM"/>
+    <Field tabular label="Ends at" value={endText} onChangeText={setEnd} maxLength={12} placeholder="6:00 PM"/>
     {error && <Message text={error}/>}
     <Button label="Save time window" icon="check" onPress={save}/>
   </Screen>;

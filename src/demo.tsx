@@ -1,6 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { AppState, Appearance as SystemAppearance, Platform, useColorScheme } from 'react-native';
+import { AppState, useColorScheme } from 'react-native';
+import { successHaptic } from './haptics';
 import {
   applyCloudDemo, demoCloudConfigured, loadCloudDemo, openCloudDemo, resetCloudDemo, setCloudForeground,
   type Appearance, type DemoAction, type DemoActivity, type DemoSnapshot,
@@ -76,10 +77,6 @@ function useDemoState() {
   const { appearance } = snapshot.activity;
   const dark = appearance === 'system' ? systemScheme === 'dark' : appearance === 'dark';
 
-  useEffect(() => {
-    if (Platform.OS === 'ios') SystemAppearance.setColorScheme(appearance === 'system' ? 'unspecified' : appearance);
-  }, [appearance]);
-
   const update = useCallback((next: DemoSnapshot) => {
     current.current = next;
     setSnapshot(next);
@@ -129,6 +126,18 @@ function useDemoState() {
     });
   }
 
+  function toggleTask(key: string, checklist: readonly string[] = []) {
+    let completesChecklist = false;
+    return action((state) => {
+      const value = !state.tasks[key];
+      completesChecklist = value && checklist.includes(key) && checklist.every((task) => task === key || state.tasks[task]);
+      return { type: 'task', key, value };
+    }).then((saved) => {
+      if (saved && completesChecklist) successHaptic();
+      return saved;
+    });
+  }
+
   return {
     ...snapshot.activity,
     catalog: snapshot.catalog,
@@ -141,7 +150,7 @@ function useDemoState() {
     dark,
     signIn: () => sync(async () => demoCloudConfigured ? openCloudDemo() : { ...current.current, active: true }),
     restart: () => sync(async () => demoCloudConfigured ? resetCloudDemo() : initialSnapshot()),
-    toggleTask: (key: string) => action((state) => ({ type: 'task', key, value: !state.tasks[key] })),
+    toggleTask,
     claim: (key: string) => action(() => ({ type: 'claim', key })),
     purchase: (key: string) => action(() => ({ type: 'purchase', key })),
     submit: (kind: FormKind, details: string, id = randomUUID()) =>

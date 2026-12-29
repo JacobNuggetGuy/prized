@@ -27,7 +27,7 @@ function PrizedTabBar({ state, navigation, insets }: BottomTabBarProps) {
               if (!focused && !event.defaultPrevented) navigation.navigate(target.name, target.params);
             }}
             style={({ pressed }) => [styles.tab, {
-              backgroundColor: focused ? palette.rose : 'transparent', opacity: pressed ? 0.7 : 1,
+              backgroundColor: pressed ? focused ? palette.rosePressed : palette.pressed : focused ? palette.rose : 'transparent',
             }]}>
             <Icon name={tab.icon} color={color} size={21} />
             <Copy kind="meta" color={color} style={styles.label}>{tab.label}</Copy>

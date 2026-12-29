@@ -4,6 +4,16 @@ Prized is the Waterfront team's daily shift app. Staff should be able to find th
 
 The product keeps its Waterfront burgundy, warm neutrals, Rosie, four-tab navigation, and approachable language. Native navigation carries the interface. Expressive styling is reserved for the shift summary, onboarding, and recognition. Schedule and roster screens use compact rows, clear headings, and consistent time formatting.
 
+## v5 iPhone navigation
+
+Each tab owns an Expo Router stack. Use UIKit large titles and toolbar actions for the root screens. Let iOS handle the adjusted scroll insets, title collapse, tab reselection, and Liquid Glass tab minimization. On other platforms, keep the same route hierarchy and use the available stack header. Keep supporting content within the scroll view and avoid duplicating the title or toolbar.
+
+Present short tools in native sheets with a title and Done or Cancel in the navigation header. The regular sheets offer half-height and full-height detents. Keep the position editor's deeper initial detent for its fields. Use a pushed page for destinations such as the Setup Board and published roster.
+
+iOS uses semantic UIKit labels, grouped surfaces, fills, and separators. Waterfront cream and burgundy retain their own light, dark, and contrast-aware variants. Use fill changes for press feedback and keep hairlines inside grouped rows. Prefer UIKit segmented controls for short, readable choices. Use a wrapping control for longer labels at accessibility text sizes. Show times and coverage in tabular digits. Play success haptics after a checklist or local roster publish is confirmed.
+
+The Team feed, directory, and roster use virtualized lists with stable row keys. Test scroll position after a return and test tab reselection separately. Use the browser to verify route wiring and content. Confirm title collapse, tab minimization, sheet drag and detents, native haptics, and accessibility settings on an iPhone.
+
 ## v3 baseline
 
 | Area | Prized v3 today |

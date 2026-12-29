@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { groups, phases, taskKey, useDemo, type Group, type Phase } from '../../src/demo';
 import { Icon } from '../../src/icons';
-import { Badge, Button, Card, Copy, Divider, Progress, Section, Segments, usePalette } from '../../src/ui';
+import { Badge, Button, Card, Copy, Divider, Progress, Section, usePalette } from '../../src/ui';
+import { Segments } from '../../src/segments';
 import { Sheet } from '../../src/sheet';
 import { PhotoPair } from '../../src/v2/components';
 import { useFeature } from '../../src/v2/navigation';
@@ -21,7 +22,8 @@ export default function Baton() {
   const [group, setGroup] = useState<Group>('Front of House');
   const [phase, setPhase] = useState<Phase>('Mid shift');
   const list = checklists[group][phase];
-  const done = list.filter((task) => tasks[taskKey(group, phase, task)]).length;
+  const checklistKeys = list.map((task) => taskKey(group, phase, task));
+  const done = checklistKeys.filter((key) => tasks[key]).length;
 
   return (
     <Sheet title="Baton" subtitle="Shift checklists and bounties">
@@ -35,7 +37,7 @@ export default function Baton() {
           <Card style={{ padding: 18, gap: 12 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
               <Copy kind="heading" heading>{phase} checklist</Copy>
-              <Badge accent>{done} of {list.length} done</Badge>
+              <Badge accent tabular>{done} of {list.length} done</Badge>
             </View>
             <Progress value={done / list.length} label="Checklist progress" />
           </Card>
@@ -48,7 +50,7 @@ export default function Baton() {
                   <View key={task}>
                     {index > 0 && <Divider />}
                     <Pressable accessibilityRole="checkbox" accessibilityLabel={task}
-                      aria-checked={checked} onPress={() => toggleTask(key)}
+                      aria-checked={checked} onPress={() => toggleTask(key, checklistKeys)}
                       style={({ pressed }) => ({
                         minHeight: 59, flexDirection: 'row', alignItems: 'center', gap: 11,
                         paddingHorizontal: 15, paddingVertical: 10, backgroundColor: pressed ? palette.subtle : palette.card,

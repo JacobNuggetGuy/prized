@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActionSheetIOS, Platform, View } from 'react-native';
-import { Badge, Button, Card, Copy, Divider, Row, Screen, Segments, TextButton, radius, space, usePalette } from '../ui';
+import { Badge, Button, Card, Copy, Divider, Row, Screen, TextButton, radius, space, usePalette } from '../ui';
+import { Segments } from '../segments';
 import { StatusNote } from '../v2/components';
 import { areaNames, blockLabel, displayName, type Area, type ScheduleBlock } from '../v2/data';
 import { draftRoster, editScheduleDay, makeId, roster, useV2 } from '../v2/state';
@@ -12,6 +13,7 @@ import {
   vacantIntervals, type Range, type Station, type Window,
 } from './model';
 import { RosterImport } from './roster-import';
+import { selectionHaptic, successHaptic } from '../haptics';
 
 const views = ['Board', 'By person', 'Roster tools'] as const;
 type BoardRow = { id: string; title: string; station?: Station; lanes?: ScheduleBlock[][] };
@@ -19,7 +21,7 @@ const windowLabel = (window: Window) => `${window.label} · ${blockLabel(window.
 
 export function SetupBoard() {
   const params = useLocalSearchParams<{ date?: string }>();
-  const { data, update, storageError } = useV2(), router = useRouter(), p = usePalette();
+  const { data, update, storageError, whenSaved } = useV2(), router = useRouter(), p = usePalette();
   const [date, setDate] = useState(() => selectedDate(params.date));
   const [area, setArea] = useState<Area>('FOH');
   const [view, setView] = useState<typeof views[number]>('Board');
@@ -48,6 +50,10 @@ export function SetupBoard() {
   function changeDate(day: string) {
     setDate(day); setResetting(false); setFeedback('');
   }
+  function selectWindow(id: string) {
+    if (id !== active.id) selectionHaptic();
+    setWindowKey(id); setResetting(false); setShowWindows(false);
+  }
   function openPlacement(station: string, span: Range, slot?: number, existing?: ScheduleBlock, person?: string) {
     router.push({ pathname: '/setup-slot', params: {
       date, area, station, start: String(span.start), end: String(span.end), window: active.id,
@@ -63,7 +69,7 @@ export function SetupBoard() {
       options: [...windows.map(windowLabel), 'Edit this time window', 'Add time window', 'Cancel'],
       cancelButtonIndex: windows.length + 2, tintColor: p.red,
     }, (index) => {
-      if (index < windows.length) setWindowKey(windows[index].id);
+      if (index < windows.length) selectWindow(windows[index].id);
       else if (index === windows.length) editWindow(active.id);
       else if (index === windows.length + 1) editWindow();
     });
@@ -72,10 +78,13 @@ export function SetupBoard() {
     setShowWindows(false);
     router.push({ pathname: '/setup-window', params: { date, ...(id ? { id } : {}) }});
   }
-  function publish() {
+  async function publish() {
     const changed = update((current) => editScheduleDay(current, date, (previous) => previous.draft ?
       { ...previous, published: previous.draft, publishedAt: new Date().toISOString(), draft: undefined } : previous));
-    if (changed) setFeedback('Published on this device. The employee roster shows these positions.');
+    if (changed && await whenSaved()) {
+      setFeedback('Published on this device. The employee roster shows these positions.');
+      successHaptic();
+    }
   }
   function reset() {
     update((current) => editScheduleDay(current, date, (previous) => ({
@@ -91,25 +100,25 @@ export function SetupBoard() {
     {view !== 'Roster tools' && <>
       <Segments options={boardAreas} value={area} onChange={(value) => { setArea(value); setResetting(false); }}/>
       <Card>
-        <Row label={active.label} detail={blockLabel(active.start, active.end)} icon="clock" onPress={chooseWindow}
+        <Row tabular label={active.label} detail={blockLabel(active.start, active.end)} icon="clock" onPress={chooseWindow}
           accessibilityLabel={`Time window, ${windowLabel(active)}`}
           trailing={<Badge>{day?.draft ? 'Draft' : 'Published'}</Badge>}/>
         {showWindows && <>
-          {windows.map((item) => <View key={item.id}><Divider/><Row label={windowLabel(item)} selected={item.id === active.id}
-            onPress={() => { setWindowKey(item.id); setShowWindows(false); setResetting(false); }}/></View>)}
+          {windows.map((item) => <View key={item.id}><Divider/><Row tabular label={windowLabel(item)} selected={item.id === active.id}
+            onPress={() => selectWindow(item.id)}/></View>)}
           <Divider/><Row label="Edit this time window" icon="edit" onPress={() => editWindow(active.id)}/>
           <Divider/><Row label="Add time window" icon="plus" onPress={() => editWindow()}/>
         </>}
       </Card>
       <View style={{ gap: space.sm }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
-          <Copy kind="label">{view === 'Board' ? `${filled} of ${total} spots used` : `${byPerson.length} teammates`}</Copy>
+          <Copy kind="label" tabular>{view === 'Board' ? `${filled} of ${total} spots used` : `${byPerson.length} teammates`}</Copy>
           {view === 'Board' && <TextButton label="Reset this window" onPress={() => setResetting(!resetting)}/>}
         </View>
         {storageError && <Feedback tone="warning" message={storageError}/>}
         {feedback && !storageError && <Feedback message={feedback}/>}
         {resetting && <View style={{ backgroundColor: p.subtle, padding: space.md, borderRadius: radius.control, gap: space.sm }}>
-          <Copy>Clear {areaNames[area]} positions during {blockLabel(active.start, active.end)} in this draft?</Copy>
+          <Copy tabular>Clear {areaNames[area]} positions during {blockLabel(active.start, active.end)} in this draft?</Copy>
           <Button label="Clear positions" onPress={reset}/>
           <TextButton label="Cancel reset" onPress={() => setResetting(false)}/>
         </View>}
@@ -134,7 +143,7 @@ export function SetupBoard() {
           const person = people.find((member) => member.id === block?.person);
           const label = person ? displayName(person) : `Open spot ${index + 1}`;
           const time = blockLabel(entry.start, entry.end);
-          return <Row key={`${index}-${entry.start}`} label={label} detail={time} icon={block ? undefined : 'plus'}
+          return <Row tabular key={`${index}-${entry.start}`} label={label} detail={time} icon={block ? undefined : 'plus'}
             accessibilityLabel={`${label}, ${item.title}, ${time}`}
             onPress={() => openPlacement(item.title, entry, index, block)}/>;
         });
@@ -143,13 +152,13 @@ export function SetupBoard() {
     </View> : <Copy kind="heading" heading style={{ marginTop: space.lg, marginBottom: space.sm }}>{item.title}</Copy>}
     footer={<View style={{ gap: space.md }}>
       <Copy kind="heading" heading>Unpositioned</Copy>
-      {unassigned.length ? unassigned.map((entry) => <Row key={entry.id} label={displayName(entry.person)}
+      {unassigned.length ? unassigned.map((entry) => <Row tabular key={entry.id} label={displayName(entry.person)}
         detail={entry.shifts.map((shift) => blockLabel(shift.start, shift.end)).join(' · ')}
         onPress={() => openPlacement('', active, undefined, undefined, entry.id)}/>) :
         <Copy kind="meta" color={p.muted}>{byPerson.length ? 'Everyone in this area has a position.' : 'Nobody is scheduled in this area during this window.'}</Copy>}
       <Divider/>
       <Copy kind="heading" heading>Breaks</Copy>
-      {placements.filter((block) => block.position === breakStation).map((block) => <Row key={block.id}
+      {placements.filter((block) => block.position === breakStation).map((block) => <Row tabular key={block.id}
         label={people.find((person) => person.id === block.person)?.first ?? 'Teammate'}
         detail={blockLabel(block.start, block.end)} onPress={() => openPlacement(breakStation, active, undefined, block)}/>)}
       <Row label="Add a break" icon="plus" onPress={() => openPlacement(breakStation, active)}/>

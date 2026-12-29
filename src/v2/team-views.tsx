@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
-import { Button, Card, Copy, Section, Segments, usePalette } from '../ui';
+import { Button, Card, Copy, Section, usePalette } from '../ui';
+import { Segments } from '../segments';
 import { Sheet } from '../sheet';
 import { Avatar, Choice, Choices, Field, Message, StatusNote } from './components';
 import { FeedCard, EmptyFeed } from './feed';
@@ -32,7 +33,7 @@ export function Compose() {
     });
     if(saved)setDone(true);
   }
-  return <Sheet title={kind==='Post'?'New team post':'Give a shout-out'}>
+  return <Sheet title={kind==='Post'?'New team post':'Give a shout-out'} cancel={!done}>
     <StatusNote text="Walkthrough feed · updates and Moolah transfers are saved for this demo on this device." icon="chat"/>
     {done?<><Copy kind="heading" heading>Posted to Team</Copy><Copy color={p.muted}>Open the feed to see your new item.</Copy></>:<>
       <Segments options={types} value={kind} onChange={setKind}/>

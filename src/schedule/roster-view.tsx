@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
-import { Button, Card, Copy, Divider, Row, Segments, TextButton, space, usePalette } from '../ui';
+import { Button, Card, Copy, Divider, Row, TextButton, space, usePalette } from '../ui';
+import { Segments } from '../segments';
 import { Avatar, Field, Message } from '../v2/components';
 import { readTime } from '../v2/assignments';
 import { displayName, blockLabel, dayLabel, type Area } from '../v2/data';
@@ -27,10 +28,10 @@ export function personRows(revision: Revision, people: ReturnType<typeof roster>
 export function PersonLine({ entry, onPress }: { entry: ReturnType<typeof personRows>[number]; onPress?: () => void }) {
   const p = usePalette();
   return <View style={{ paddingBottom: space.sm }}>
-    <Row label={displayName(entry.person)} detail={entry.shifts.map((shift) => blockLabel(shift.start, shift.end)).join(' · ')}
+    <Row tabular label={displayName(entry.person)} detail={entry.shifts.map((shift) => blockLabel(shift.start, shift.end)).join(' · ')}
       trailing={<Avatar person={entry.person} size={36}/>} onPress={onPress}/>
     <View style={{ paddingHorizontal: space.md, paddingBottom: space.sm, gap: space.xs }}>
-      {entry.placements.length ? entry.placements.map((block) => <Copy key={block.id} kind="meta" color={p.muted}>
+      {entry.placements.length ? entry.placements.map((block) => <Copy key={block.id} kind="meta" tabular color={p.muted}>
         {blockLabel(block.start, block.end)} · {block.position}
       </Copy>) : <Copy kind="meta" color={p.muted}>Position pending</Copy>}
     </View>
@@ -60,21 +61,21 @@ export function EmployeeRoster() {
     <WeekStrip date={date} onChange={setDate}/>
     <Segments options={filters} value={filter} onChange={setFilter}/>
     <View style={{ flexDirection: 'row', gap: space.inset, flexWrap: 'wrap' }}>
-      <TextButton label={editingTime ? 'Hide time filter' : timeFilter ? blockLabel(timeFilter.start, timeFilter.end) : 'Filter by time'}
+      <TextButton tabular label={editingTime ? 'Hide time filter' : timeFilter ? blockLabel(timeFilter.start, timeFilter.end) : 'Filter by time'}
         onPress={() => { setEditingTime(!editingTime); setError(''); }}/>
       {!!timeFilter && <TextButton label="Clear time filter" onPress={() => { setTimeFilter(undefined); setEditingTime(false); setError(''); }}/>}
     </View>
     {editingTime && <Card style={{ padding: space.md, gap: space.md }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <View style={{ flexGrow: 1, flexBasis: 128 }}><Field label="From" value={startText} onChangeText={setStart} placeholder="2:00 PM" maxLength={12}/></View>
-        <View style={{ flexGrow: 1, flexBasis: 128 }}><Field label="To" value={endText} onChangeText={setEnd} placeholder="4:00 PM" maxLength={12}/></View>
+        <View style={{ flexGrow: 1, flexBasis: 128 }}><Field tabular label="From" value={startText} onChangeText={setStart} placeholder="2:00 PM" maxLength={12}/></View>
+        <View style={{ flexGrow: 1, flexBasis: 128 }}><Field tabular label="To" value={endText} onChangeText={setEnd} placeholder="4:00 PM" maxLength={12}/></View>
       </View>
       {error && <Message text={error}/>}
       <Button label="Apply time filter" onPress={applyTime}/>
     </Card>}
     <View style={{ gap: space.xs }}>
       <Copy kind="heading" heading>{dayLabel(date)}</Copy>
-      <Copy kind="meta" color={p.muted}>{rows.length} scheduled · {stamp ? 'Published roster' : 'Sample roster'}</Copy>
+      <Copy kind="meta" color={p.muted} tabular>{rows.length} scheduled · {stamp ? 'Published roster' : 'Sample roster'}</Copy>
     </View>
     {rows.length === 0 && <Empty title="No teammates scheduled here" detail={timeFilter ? 'Clear the time filter or choose another window.' : 'Try another day or choose All to see every department.'}/>}
   </>} render={({ item }) => <PersonLine entry={item} onPress={() => open('person', { id: item.id })}/>}/>;

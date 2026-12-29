@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '../icons';
 import { Copy, IconButton, TextButton, Title, radius, space, usePalette } from '../ui';
 import { dayLabel, offsetDate, startOfWeek, storeToday } from '../v2/data';
+import { selectionHaptic } from '../haptics';
 
 export function PageTitle({ title }: { title: string }) {
   const router = useRouter();
@@ -33,7 +34,7 @@ export function WeekStrip({ date, onChange }: { date: string; onChange: (date: s
     <View style={styles.weekTitle}>
       <IconButton label="Previous week" icon="back" onPress={() => onChange(offsetDate(date, -7))}/>
       <View style={{ flex: 1, gap: 2, alignItems: 'center' }}>
-        <Copy kind="label" style={{ textAlign: 'center' }}>
+        <Copy kind="label" tabular style={{ textAlign: 'center' }}>
           {dayLabel(monday, { month: 'short', day: 'numeric' })}–{dayLabel(offsetDate(monday, 6), { month: 'short', day: 'numeric' })}
         </Copy>
         {monday !== startOfWeek(today) && <TextButton label="Today" onPress={() => onChange(today)}/>}
@@ -45,10 +46,12 @@ export function WeekStrip({ date, onChange }: { date: string; onChange: (date: s
       {Array.from({ length: 7 }, (_, index) => {
         const day = offsetDate(monday, index), selected = date === day;
         return <Pressable key={day} accessibilityRole="button" accessibilityLabel={dayLabel(day)}
-          accessibilityState={{ selected }} onPress={() => onChange(day)}
+          accessibilityState={{ selected }} onPress={() => {
+            if (!selected) { selectionHaptic(); onChange(day); }
+          }}
           style={({ pressed }) => [styles.day, { backgroundColor: selected ? p.rose : pressed ? p.subtle : 'transparent' }]}>
           <Copy kind="meta" color={selected ? p.red : p.muted}>{dayLabel(day, { weekday: 'short' })}</Copy>
-          <Copy kind="label" color={selected ? p.red : p.text} style={{ fontVariant: ['tabular-nums'] }}>{Number(day.slice(-2))}</Copy>
+          <Copy kind="label" color={selected ? p.red : p.text} tabular>{Number(day.slice(-2))}</Copy>
         </Pressable>;
       })}
     </ScrollView>

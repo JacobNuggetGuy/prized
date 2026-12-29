@@ -1,14 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
-import { useDemo } from '../../src/demo';
-import { Icon } from '../../src/icons';
-import { Brand, Card, Copy, Divider, Row, Screen, Section, TextButton, usePalette } from '../../src/ui';
-import { Avatar, Lead } from '../../src/v2/components';
-import { areaNames, blockLabel, dayLabel, displayName, offsetDate, storeToday, team } from '../../src/v2/data';
-import { useFeature } from '../../src/v2/navigation';
-import { canEditPositions } from '../../src/schedule/model';
-import { publishedRoster, roster, useV2, wallet } from '../../src/v2/state';
+import { useDemo } from '../../../src/demo';
+import { Icon } from '../../../src/icons';
+import { Card, Copy, Divider, Row, Screen, Section, TextButton, usePalette } from '../../../src/ui';
+import { Avatar } from '../../../src/v2/components';
+import { areaNames, blockLabel, dayLabel, displayName, offsetDate, storeToday, team } from '../../../src/v2/data';
+import { useFeature } from '../../../src/v2/navigation';
+import { canEditPositions } from '../../../src/schedule/model';
+import { publishedRoster, roster, useV2 } from '../../../src/v2/state';
 
 export default function Today() {
   const router=useRouter(), open=useFeature(), p=usePalette(), {data}=useV2(), demo=useDemo();
@@ -41,17 +41,11 @@ export default function Today() {
     return ()=>clearInterval(timer);
   },[motion,highlights.length]);
 
-  return <Screen refreshable>
-    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12}}>
-      <Brand/>
-      <Pressable onPress={()=>router.push('/rewards')} accessibilityRole="button" accessibilityLabel={`Shop, ${wallet(data)} Moolah`}
-        style={{backgroundColor:p.rose,paddingHorizontal:11,minHeight:44,justifyContent:'center',borderRadius:18}}>
-        <Copy kind="meta" color={p.red}>{wallet(data)} Moolah</Copy>
-      </Pressable>
+  return <Screen nativeHeader refreshable>
+    <View style={{gap:4}}>
+      <Copy kind="label">Hey, {data.person.first}.</Copy>
+      <Copy kind="meta" color={p.muted} tabular>{dayLabel(today)}</Copy>
     </View>
-    <Lead eyebrow={dayLabel(today).toUpperCase()} title={`Hey, ${data.person.first}.`}>
-      <Copy color={p.muted}>{canEdit?'Here’s what needs your attention at Waterfront.':'Here’s what’s happening at Waterfront.'}</Copy>
-    </Lead>
     {canEdit && <Section title="Manage the shift">
       <Card>
         <Row label="Setup Board" detail="Edit positions and time windows" icon="edit" onPress={()=>open('schedule-editor')}/>
@@ -62,9 +56,9 @@ export default function Today() {
       {data.mode==='manager' && <TextButton label="All leader tools" onPress={()=>router.push('/leadership')}/>}
     </Section>}
     <Pressable accessibilityRole="button" accessibilityLabel="View today’s schedule" onPress={()=>router.navigate({pathname:'/schedule',params:{date:upcoming?.date??today}})}
-      style={({pressed})=>({backgroundColor:'#741d3f',borderRadius:26,padding:20,gap:12,overflow:'hidden',opacity:pressed?.83:1})}>
-      <Copy kind="eyebrow" color="#ffd6e3">{upcoming?.date===today?'YOUR SHIFT':upcoming? dayLabel(upcoming.date).toUpperCase():'SCHEDULE'}</Copy>
-      <Copy kind="heading" color="#ffffff" style={{fontSize:29,lineHeight:36}}>{starts!==undefined && ends!==undefined?blockLabel(starts,ends):'No shift on the board'}</Copy>
+      style={({pressed})=>({backgroundColor:pressed?'#591832':'#741d3f',borderRadius:22,padding:20,gap:12,overflow:'hidden'})}>
+      <Copy kind="eyebrow" color="#ffd6e3" tabular>{upcoming?.date===today?'YOUR SHIFT':upcoming? dayLabel(upcoming.date).toUpperCase():'SCHEDULE'}</Copy>
+      <Copy kind="heading" color="#ffffff" tabular style={{fontSize:29,lineHeight:36}}>{starts!==undefined && ends!==undefined?blockLabel(starts,ends):'No shift on the board'}</Copy>
       <Copy kind="label" color="#fff1f4">{first?`${areaNames[first.area]} · ${first.position} first`:upcoming?'Position pending':'Open Schedule to see the week.'}</Copy>
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
         <Copy kind="meta" color="#fff1f4">View position changes</Copy><Icon name="arrow" color="#ffffff"/>
@@ -78,7 +72,7 @@ export default function Today() {
       <Pressable accessibilityRole="button" accessibilityLabel="Open all shout-outs" onPress={()=>open('shoutouts')}
         style={{minHeight:48,flex:1,backgroundColor:p.subtle,borderRadius:13,paddingHorizontal:8,flexDirection:'row',alignItems:'center',gap:6}}>
         <Icon name="megaphone" size={17} color={p.red}/>
-        <View style={{flex:1}}><Copy kind="meta" style={{fontWeight:'700'}}>{shoutName? `${displayName(shoutName)} · ${highlighted.amount} Moolah` : 'Team recognition'}</Copy>
+        <View style={{flex:1}}><Copy kind="meta" tabular style={{fontWeight:'700'}}>{shoutName? `${displayName(shoutName)} · ${highlighted.amount} Moolah` : 'Team recognition'}</Copy>
           {highlighted && <Copy kind="meta" color={p.muted} style={{fontSize:10}}>{highlighted.title}</Copy>}</View>
         <Icon name="chevron" size={14} color={p.muted}/>
       </Pressable>

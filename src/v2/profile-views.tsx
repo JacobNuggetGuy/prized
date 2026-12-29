@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useDemo } from '../demo';
 import { Sheet } from '../sheet';
-import { Badge, Button, Card, Copy, Divider, Row, Section, Segments, TextButton, usePalette } from '../ui';
+import { Badge, Button, Card, Copy, Divider, Row, Section, TextButton, usePalette } from '../ui';
+import { Segments } from '../segments';
 import { Avatar, Choice, Choices, Field, Message, StatusNote } from './components';
 import { displayName, offsetDate, pointsRules, positions, storeToday } from './data';
 import menu from './menu.json';
@@ -34,7 +35,7 @@ export function EditProfile() {
       setDraft({...draft,passions:[...draft.passions,item]});
     setPassion('');
   }
-  return <Sheet title="Edit profile" subtitle="What your teammates can see">
+  return <Sheet title="Edit profile" subtitle="What your teammates can see" cancel>
     <Avatar person={{...data.person,photo:draft.photo??data.person.photo}} size={71}/>
     <Button label="Choose profile photo" secondary onPress={async()=>{try{const photo=await selectPhoto();if(photo)setDraft((previous)=>({...previous,photo}));}catch{setError('Couldn’t read that photo. Try a different one.');}}}/>
     {draft.photo&&<TextButton label="Remove profile photo" onPress={()=>setDraft({...draft,photo:undefined})}/>}

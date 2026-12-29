@@ -23,7 +23,7 @@ export default function Request() {
     const id=makeId();
     if(update((current)=>({...current,requests:[{id,person:current.person.id,kind:name,detail:note.trim(),status:'Pending'},...current.requests]}))) setSent(true);
   }
-  return <Sheet title={name ?? 'Work request'}>
+  return <Sheet title={name ?? 'Work request'} cancel={!!name && !sent}>
     <StatusNote text="Demo queue · saved on this device. Manager notifications and official forms await Waterfront setup."/>
     {sent ? <>
       <Badge accent>Pending</Badge><Copy kind="heading" heading>Added to the leader inbox</Copy>
