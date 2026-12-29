@@ -1,4 +1,5 @@
 import Svg, { Path } from 'react-native-svg';
+import { PlatformSymbol } from './platform-symbol';
 
 const paths = {
   prized: 'M8.5 20v-8a3.5 3.5 0 0 1 7 0v8M8.5 15h7M12 16.8v.1M12 19v.1M12 6.2a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6Z',
@@ -24,7 +25,8 @@ const paths = {
   book: 'M12 6v14m0-14C9 3 5 3 3 4v14c3-1 6-1 9 2 3-3 6-3 9-2V4c-2-1-6-1-9 2Z',
   chat: 'M20 11.5a7.8 7.8 0 0 1-8 7.5H5l1.4-3A7 7 0 0 1 4 11.5 7.8 7.8 0 0 1 12 4a7.8 7.8 0 0 1 8 7.5Z',
   document: 'M7 3h7l5 5v12H5V3Zm7 0v5h5M8.5 12h7m-7 4h7',
-  settings: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4',
+  settings: 'M10 3h4l.5 2.4 1.7 1 2.3-.8 2 3.5-1.8 1.6v2.6l1.8 1.6-2 3.5-2.3-.8-1.7 1L14 21h-4l-.5-2.4-1.7-1-2.3.8-2-3.5 1.8-1.6v-2.6L3.5 9.1l2-3.5 2.3.8 1.7-1L10 3Zm5 9a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z',
+  edit: 'm4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4',
   erase: 'm4 12 6-6h10v12H10Zm8-2 4 4m0-4-4 4',
   alert: 'M12 8v5m0 3h.01M12 3.5l9 16H3l9-16Z',
   replay: 'M5 10a7 7 0 1 1 1.5 7.7M5 5v5h5',
@@ -37,11 +39,12 @@ export function Icon({ name, color = '#261a1e', size = 22 }: {
   color?: string;
   size?: number;
 }) {
+
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden aria-hidden>
+    <PlatformSymbol name={name} color={color} size={size} fallback={<Svg width={size} height={size} viewBox="0 0 24 24" accessibilityElementsHidden aria-hidden>
       <Path d={paths[name]} stroke={color} strokeWidth={name === 'more' ? 3.4 : 1.75}
         strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    </Svg>
+    </Svg>}/>
   );
 }
 

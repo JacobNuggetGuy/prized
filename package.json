@@ -1,6 +1,6 @@
 {
   "name": "prized",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -18,6 +18,7 @@
     "expo": "~55.0.32",
     "expo-constants": "~55.0.17",
     "expo-crypto": "~55.0.19",
+    "expo-document-picker": "~55.0.17",
     "expo-file-system": "~55.0.26",
     "expo-font": "~55.0.8",
     "expo-haptics": "~55.0.15",
@@ -26,6 +27,7 @@
     "expo-router": "~55.0.18",
     "expo-secure-store": "~55.0.18",
     "expo-status-bar": "~55.0.6",
+    "expo-symbols": "~55.0.9",
     "react": "19.2.0",
     "react-dom": "19.2.0",
     "react-native": "0.83.10",

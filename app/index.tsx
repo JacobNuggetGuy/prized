@@ -5,7 +5,7 @@ import { demoPin, useDemo } from '../src/demo';
 import { Icon } from '../src/icons';
 import { Rosie, useReduceMotion, type Mood } from '../src/rosie';
 import { Badge, Brand, Button, Copy, IconButton, Screen, TextButton, usePalette } from '../src/ui';
-import { leaderPin, type Person } from '../src/v2/data';
+import { leaderPin, shiftLeadPin, type Person } from '../src/v2/data';
 import { Enrollment } from '../src/v2/enrollment';
 import { useV2, type Mode } from '../src/v2/state';
 
@@ -79,7 +79,7 @@ export default function Onboarding() {
   function verify() {
     if(pin.length!==6) return;
     haptic();
-    if(pin===demoPin || pin===leaderPin) { setMode(pin===leaderPin?'manager':'employee'); setScene('welcome'); }
+    if(pin===demoPin || pin===leaderPin || pin===shiftLeadPin) { setMode(pin===leaderPin?'manager':pin===shiftLeadPin?'shift-lead':'employee'); setScene('welcome'); }
     else setScene('unknown');
     setPin('');
   }
@@ -89,7 +89,14 @@ export default function Onboarding() {
     setMode('employee');
     setScene('welcome');
   }
-  if (!v2.ready || demo.starting) return <Screen><Brand /><Copy kind="heading">Opening Prized…</Copy></Screen>;
+  if (!v2.ready || demo.starting) return <Screen><Brand />
+    <View role="status" accessibilityLiveRegion="polite" style={{ gap: 16, paddingTop: 12 }}>
+      <Copy kind="heading">Opening Prized…</Copy>
+      <View aria-hidden style={{ height: 114, borderRadius: 16, backgroundColor: p.subtle }}/>
+      <View aria-hidden style={{ height: 16, width: '68%', borderRadius: 8, backgroundColor: p.subtle }}/>
+      <View aria-hidden style={{ height: 16, width: '46%', borderRadius: 8, backgroundColor: p.subtle }}/>
+    </View>
+  </Screen>;
   if (actual==='enroll') return <Enrollment onBack={()=>setScene('unknown')} onFinish={enroll}/>;
 
   return <Screen>
@@ -112,7 +119,7 @@ export default function Onboarding() {
       {actual==='pin' && <>
         <View style={[styles.smallArt,{backgroundColor:p.rose}]}><Rosie mood="curious" compact /></View>
         <Copy heading kind="title" style={styles.center}>Enter your work PIN</Copy>
-        <Copy color={p.muted} style={styles.center}>Employee demo {demoPin} · manager demo {leaderPin}. Use sample codes for the walkthrough.</Copy>
+        <Copy color={p.muted} style={styles.center}>Demo codes · Staff {demoPin} · Shift lead {shiftLeadPin} · Manager {leaderPin}</Copy>
         <View accessibilityLabel={`${pin.length} of 6 digits entered`} style={styles.pinDots}>
           {Array.from({length:6},(_,i)=><View key={i} style={{width:15,height:15,borderRadius:8,
             backgroundColor:i<pin.length?p.red:p.card,borderWidth:1.5,borderColor:p.border}}/>)}
@@ -136,7 +143,7 @@ export default function Onboarding() {
       {actual==='welcome' && <>
         <View style={[styles.art,{backgroundColor:p.rose}]}><Rosie mood="cheer" /></View>
         <Copy kind="title" heading style={styles.center}>Welcome to Prized.</Copy>
-        <Copy color={p.muted} style={styles.center}>{mode==='manager'?'Your sample leadership workspace is ready.':'You’re ready for your next shift.'}</Copy>
+        <Copy color={p.muted} style={styles.center}>{mode==='employee'?'You’re ready for your next shift.':'Your sample leadership workspace is ready.'}</Copy>
         <Button label={demo.syncing?'Opening…':'Open Prized'} icon="arrow" disabled={demo.syncing} onPress={()=>{void v2.start(mode,newPerson,requestLeader);}}/>
         <TextButton label="Back to PIN" onPress={()=>{setNewPerson(undefined);setRequestLeader(false);setScene('pin');}}/>
       </>}

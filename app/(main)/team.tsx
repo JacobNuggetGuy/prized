@@ -18,7 +18,7 @@ export default function Team() {
   const entries=data.feed.filter((post)=>filter==='All'|| (filter==='Posts' ? ['Post','Announcement'].includes(post.type):
     filter==='Shout-outs'?post.type==='Shout-out':filter==='Bounties'?post.type==='Bounty':post.type==='Song'));
   return <Screen>
-    <Lead eyebrow="WATERFRONT" title="Team" action={<IconButton label="New team post" icon="plus" onPress={()=>open('compose',{kind:'Post'})}/>}/>
+    <Lead title="Team" action={<IconButton label="New team post" icon="plus" onPress={()=>open('compose',{kind:'Post'})}/>}/>
     <Segments options={tabs} value={tab} onChange={setTab}/>
     {tab==='Feed'?<>
       <Choices>{filters.map((item)=><Choice key={item} label={item} selected={filter===item} onPress={()=>setFilter(item)}/>)}</Choices>

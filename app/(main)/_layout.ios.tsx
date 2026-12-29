@@ -5,11 +5,11 @@ import { usePalette } from '../../src/ui';
 export const unstable_settings = { initialRouteName: 'today' };
 
 const images = {
-  today: require('../../assets/tabs/today.png'),
-  schedule: require('../../assets/tabs/schedule.png'),
-  team: require('../../assets/tabs/team.png'),
-  profile: require('../../assets/tabs/profile.png'),
-};
+  today: { default: 'sun.max', selected: 'sun.max.fill' },
+  schedule: { default: 'calendar', selected: 'calendar' },
+  team: { default: 'person.2', selected: 'person.2.fill' },
+  profile: { default: 'person.crop.circle', selected: 'person.crop.circle.fill' },
+} as const;
 
 export default function IOSTabs() {
   const palette = usePalette();
@@ -18,7 +18,7 @@ export default function IOSTabs() {
       {tabs.map((tab) => (
         <NativeTabs.Trigger key={tab.route} name={tab.route}>
           <NativeTabs.Trigger.Label>{tab.label}</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon src={images[tab.icon]} renderingMode="template" />
+          <NativeTabs.Trigger.Icon sf={images[tab.icon]} />
         </NativeTabs.Trigger>
       ))}
     </NativeTabs>

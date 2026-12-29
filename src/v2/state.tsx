@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { randomUUID } from 'expo-crypto';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useDemo } from '../demo';
+import { canonicalPosition, canEditPositions, seededShifts, type Revision, type ScheduleDay } from '../schedule/model';
 import {
   demoBounties, offsetDate, startOfWeek, storeToday, team, weekBlocks, type Area, type Bounty, type CalendarEvent,
   type FeedItem, type Infraction, type Person, type Receipt, type ScheduleBlock, type TrainingEntry, type WorkRequest,
@@ -9,7 +10,7 @@ import {
 
 export type Track = { id: string; title: string; artist: string; url: string };
 export type ProfileData = { photo?: string; passions: string[]; position: string; menu: string; sauce: string; tracks: Track[]; font: 'System' | 'Editorial'; theme: 'Waterfront' | 'Rosé' | 'Midnight' };
-export type Mode = 'employee' | 'manager';
+export type Mode = 'employee' | 'manager' | 'shift-lead';
 const storageKey = 'prized.walkthrough.v2.1';
 const openingBalance = 65;
 const blankProfile: ProfileData = { passions: [], position: '', menu: '', sauce: '', tracks: [], font: 'System', theme: 'Waterfront' };
@@ -43,6 +44,8 @@ function starter() {
     ] as TrainingEntry[],
     infractions: [] as Infraction[],
     assignments: {} as Record<string,ScheduleBlock | null>,
+    scheduleDays: {} as Record<string, ScheduleDay>,
+    stationRatings: {} as Record<string, number>,
     events: [
       { id:'promotion', date:today, kind:'Promotion', title:'Seasonal menu spotlight', detail:'Show the seasonal drinks at the counter.' },
       { id:'spirit', date:offsetDate(today,2), kind:'Spirit night', title:'Neighborhood Spirit Night', detail:'Sample fundraiser from 5–7 PM.' },
@@ -71,7 +74,9 @@ export function V2Provider({ children }: { children: ReactNode }) {
     let live = true;
     void AsyncStorage.getItem(storageKey).then((value) => {
       if (!live || !value) return;
-      current.current = JSON.parse(value) as V2State;
+      const saved = JSON.parse(value) as V2State;
+      current.current = { ...saved, profile: { ...saved.profile, position: canonicalPosition(saved.profile.position) },
+        scheduleDays: saved.scheduleDays ?? {}, stationRatings: saved.stationRatings ?? {} };
       setData(current.current);
     }).catch(() => { if (live) setStorageError('The saved walkthrough could not be opened.'); })
       .finally(() => { if (live) setReady(true); });
@@ -149,11 +154,31 @@ export function streaks(dates: string[], today = storeToday()) {
 
 export const useV2Theme = () => useContext(Context)?.data.profile.theme ?? 'Waterfront';
 
-export function scheduleBlocks(data: V2State,date: string) {
-  const defaults = weekBlocks(startOfWeek(date),data.person.id,data.person.area);
+export function publishedRoster(data: V2State, date: string): Revision {
+  const saved = data.scheduleDays[date]?.published;
+  if (saved) return saved;
+  const defaults = weekBlocks(startOfWeek(date),data.person.id,data.person.area).filter((block) => block.date === date);
   const ids = new Set(defaults.map((block)=>block.id));
-  return defaults.map((block)=>Object.hasOwn(data.assignments,block.id)?data.assignments[block.id]:block)
-    .concat(Object.entries(data.assignments).filter(([id])=>!ids.has(id)).map(([,block])=>block))
+  const blocks = defaults.map((block)=>Object.hasOwn(data.assignments,block.id)?data.assignments[block.id]:
+    block.person === 'noah' && block.start === 840 ? null : block)
+    .concat(Object.entries(data.assignments).filter(([id,block])=>block?.date===date&&!ids.has(id)).map(([,block])=>block))
     .flatMap((block)=>block&&block.date===date?[block]:[])
+    .map((block) => ({ ...block, position: canonicalPosition(block.position) }))
     .sort((left,right)=>left.start-right.start);
+  return { shifts: seededShifts(defaults), blocks };
+}
+
+export function draftRoster(data: V2State,date: string) {
+  return data.scheduleDays[date]?.draft ?? publishedRoster(data, date);
+}
+
+export function editScheduleDay(data: V2State, date: string, recipe: (day: ScheduleDay) => ScheduleDay) {
+  if (!canEditPositions(data.mode)) return data;
+  const previous = data.scheduleDays[date] ?? {};
+  const next = recipe(previous);
+  return next === previous ? data : { ...data, scheduleDays: { ...data.scheduleDays, [date]: next } };
+}
+
+export function scheduleBlocks(data: V2State, date: string) {
+  return publishedRoster(data, date).blocks;
 }

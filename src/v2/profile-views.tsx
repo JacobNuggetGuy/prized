@@ -131,7 +131,7 @@ export function Settings() {
       <Copy kind="meta">Theme and font choices you unlock are in the Moolah shop.</Copy>
     </Section>
     <Section title="Walkthrough">
-      <Card><Row label="Switch demo role" detail={data.mode==='manager'?'Currently in manager mode':'Currently in employee mode'} icon="replay" onPress={switchRole}/></Card>
+      <Card><Row label="Switch demo role" detail={data.mode==='manager'?'Manager':data.mode==='shift-lead'?'Shift lead':'Employee'} icon="replay" onPress={switchRole}/></Card>
       {confirm?<>
         <StatusNote text="This clears the connected checklist and this device’s sample profiles, requests and activity." icon="alert"/>
         <Button label={resetting?'Resetting…':'Confirm restart'} disabled={resetting||!ready} onPress={resetDemo}/>

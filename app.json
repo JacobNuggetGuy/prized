@@ -3,7 +3,7 @@
     "name": "Prized",
     "slug": "prized",
     "scheme": "prized",
-    "version": "3.0.0",
+    "version": "4.0.0",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
     "plugins": [
@@ -20,7 +20,7 @@
     "ios": {
       "bundleIdentifier": "com.jacobnuggetguy.prized",
       "supportsTablet": true,
-      "buildNumber": "3"
+      "buildNumber": "4"
     },
     "web": {
       "bundler": "metro",

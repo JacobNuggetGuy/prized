@@ -1,9 +1,11 @@
 export const leaderPin = '731604';
+export const shiftLeadPin = '417206';
 
 export const positions = {
   FOH: ['Register', 'Mobile/Drinks', 'Runner', 'Drive-Thru Bagging', 'Third-Party/Mobile/Carryout Bagging', 'Expo',
-    'Drive-Thru Drinks', 'Desserts', 'Dining Room', 'Breaker/Stocker', 'Extra'],
-  BOH: ['Grill', 'Fry Station', 'Plating', 'Prep/Prep Cook', 'Dish/Wash Up'],
+    'Drive-Thru Drinks', 'Desserts', 'Dining Room', 'Breaker/Stocker', 'Extra', 'Drive thru order taking', 'Drive-Thru Window', 'Lemonades'],
+  BOH: ['Grilled/Mac', 'Nuggets/Strips', 'Secondary', 'Primary', 'Breading', 'Second Breader', 'Machines', 'Buns', 'Specials',
+    'Primary Fries', 'Secondary Fries', 'Prep', 'Truck'],
   Leadership: ['Shift lead', 'Floor support'],
 } as const;
 export type Area = keyof typeof positions;
@@ -47,7 +49,7 @@ export const badgeTiers = [
   { label: 'Platinum', days: 271 }, { label: 'Diamond', days: 361 },
 ];
 
-export type ScheduleBlock = { id: string; person: string; date: string; area: Area; position: string; start: number; end: number };
+export type ScheduleBlock = { id: string; person: string; date: string; area: Area; position: string; start: number; end: number; slot?: number };
 export type EventKind = 'Promotion' | 'Spirit night' | 'Employee event';
 export const eventKinds = ['Promotion','Spirit night','Employee event'] as const;
 export type CalendarEvent = { id: string; title: string; date: string; kind: EventKind; detail: string };

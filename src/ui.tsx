@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from './icons';
 import { useDemo } from './demo';
@@ -8,11 +8,16 @@ import { useV2Theme } from './v2/state';
 const light = {
   bg: '#f8f5ef', card: '#fffdf8', text: '#242229', muted: '#605b65', border: '#e8dfd6',
   red: '#a21f46', redOn: '#fff8f6', rose: '#f7e2e8', subtle: '#efe8df', glass: 'rgba(255,253,251,0.92)',
+  outline: '#81737c', success: '#22634a', warning: '#784605', destructive: '#a32d3b',
 };
 const dark = {
   bg: '#181318', card: '#241b22', text: '#f8edf0', muted: '#c4b1b9', border: '#40313a',
   red: '#ff9db6', redOn: '#351019', rose: '#482432', subtle: '#30252c', glass: 'rgba(36,27,34,0.93)',
+  outline: '#8a7683', success: '#93dcb8', warning: '#ffc36a', destructive: '#ffadb5',
 };
+
+export const space = { xs: 4, sm: 8, md: 12, inset: 16, lg: 20, section: 24, xl: 32 } as const;
+export const radius = { inset: 8, control: 12, group: 16, feature: 22 } as const;
 
 export function usePalette() {
   const systemDark = useDemo().dark;
@@ -23,10 +28,10 @@ export function usePalette() {
 }
 
 const typography = StyleSheet.create({
-  title: { fontSize: 38, fontWeight: '800', letterSpacing: -1.6, lineHeight: 44 },
+  title: { fontSize: 34, fontWeight: '700', letterSpacing: -1, lineHeight: 41 },
   heading: { fontSize: 22, fontWeight: '700', letterSpacing: -0.55, lineHeight: 28 },
-  body: { fontSize: 16, lineHeight: 23 },
-  label: { fontSize: 15, fontWeight: '600', lineHeight: 20 },
+  body: { fontSize: 17, lineHeight: 23 },
+  label: { fontSize: 16, fontWeight: '600', lineHeight: 22 },
   meta: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
   eyebrow: { fontSize: 12, fontWeight: '700', letterSpacing: 1.5, lineHeight: 18 },
 });
@@ -53,28 +58,33 @@ export function Brand() {
   );
 }
 
-export function Screen({ children, sheet = false, scrollRef }: { children: ReactNode; sheet?: boolean; scrollRef?: Ref<ScrollView> }) {
+export function Screen({ children, sheet = false, nativeHeader = false, refreshable = false, scrollRef }: {
+  children: ReactNode; sheet?: boolean; nativeHeader?: boolean; refreshable?: boolean; scrollRef?: Ref<ScrollView>;
+}) {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
-  const { signedIn, refresh, syncError, syncing } = useDemo();
+  const { signedIn, refresh, syncError, syncing, cloudEnabled } = useDemo();
   return (
     <ScrollView
       ref={scrollRef}
       style={{ backgroundColor: palette.bg }}
       automaticallyAdjustsScrollIndicatorInsets
+      contentInsetAdjustmentBehavior={nativeHeader ? 'automatic' : 'never'}
+      refreshControl={refreshable && cloudEnabled && Platform.OS !== 'web' ?
+        <RefreshControl refreshing={syncing} onRefresh={refresh} tintColor={palette.red} colors={[palette.red]}/> : undefined}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       contentContainerStyle={{
         flexGrow: 1,
-        paddingTop: sheet ? 22 : Math.max(insets.top, 22) + 6,
-        paddingBottom: sheet ? Math.max(insets.bottom, 18) + 18 : 28,
+        paddingTop: sheet || nativeHeader ? space.inset : Math.max(insets.top, 22) + 6,
+        paddingBottom: Math.max(insets.bottom, space.lg) + space.sm,
       }}
     >
       <View style={styles.content}>
         {syncError && (
           <View accessibilityRole="alert" style={{ backgroundColor: palette.rose, borderRadius: 14, paddingHorizontal: 14, paddingTop: 10, paddingBottom: signedIn ? 0 : 10 }}>
             <Copy kind="meta" color={palette.red}>{syncError}</Copy>
-            {signedIn && !syncing && <TextButton label="Refresh demo data" onPress={refresh} />}
+            {!syncing && <TextButton label="Retry sync" onPress={refresh} />}
           </View>
         )}
         {children}
@@ -156,8 +166,8 @@ export function TextButton({ label, onPress }: { label: string; onPress: () => v
   );
 }
 
-export function Row({ label, detail, icon, onPress, trailing, selected }: {
-  label: string; detail?: string; icon?: IconName; onPress?: () => void; trailing?: ReactNode; selected?: boolean;
+export function Row({ label, detail, icon, onPress, trailing, selected, accessibilityLabel }: {
+  label: string; detail?: string; icon?: IconName; onPress?: () => void; trailing?: ReactNode; selected?: boolean; accessibilityLabel?: string;
 }) {
   const palette = usePalette();
   const content = (
@@ -172,7 +182,8 @@ export function Row({ label, detail, icon, onPress, trailing, selected }: {
   );
   if (!onPress) return <View style={styles.row}>{content}</View>;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected }} onPress={onPress}
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel}
+      accessibilityState={selected === undefined ? undefined : { selected }} onPress={onPress}
       style={({ pressed }) => [styles.row, { backgroundColor: pressed ? palette.subtle : 'transparent' }]}>{content}</Pressable>
   );
 }
@@ -215,16 +226,16 @@ export function Segments<T extends string>({ options, value, onChange }: {
 const styles = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   brandMark: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  content: { width: '100%', maxWidth: 630, alignSelf: 'center', paddingHorizontal: 22, gap: 23 },
+  content: { width: '100%', maxWidth: 660, alignSelf: 'center', paddingHorizontal: space.inset, gap: space.section },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   sectionTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  card: { borderWidth: 1, borderRadius: 22, overflow: 'hidden' },
+  card: { borderRadius: radius.group, borderCurve: 'continuous', overflow: 'hidden' },
   badge: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 16, alignSelf: 'flex-start' },
-  button: { minHeight: 53, borderRadius: 17, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9, paddingHorizontal: 14, paddingVertical: 10 },
-  iconButton: { borderRadius: 22, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  row: { minHeight: 60, paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 11 },
-  rowIcon: { width: 37, height: 37, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 50, borderRadius: radius.control, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: space.sm, paddingHorizontal: space.inset, paddingVertical: space.md },
+  iconButton: { borderRadius: radius.control, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  row: { minHeight: 52, paddingHorizontal: space.md, paddingVertical: space.md, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  rowIcon: { width: 28, height: 32, borderRadius: radius.inset, alignItems: 'center', justifyContent: 'center' },
   track: { height: 7, borderRadius: 6, overflow: 'hidden' },
   segments: { flexDirection: 'row', gap: 3, padding: 4, borderRadius: 15 },
-  segment: { flex: 1, minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, paddingVertical: 4 },
+  segment: { flex: 1, minHeight: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, paddingVertical: 4 },
 });

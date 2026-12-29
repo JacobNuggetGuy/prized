@@ -7,7 +7,8 @@ import { Brand, Card, Copy, Divider, Row, Screen, Section, TextButton, usePalett
 import { Avatar, Lead } from '../../src/v2/components';
 import { areaNames, blockLabel, dayLabel, displayName, offsetDate, storeToday, team } from '../../src/v2/data';
 import { useFeature } from '../../src/v2/navigation';
-import { roster, scheduleBlocks, useV2, wallet } from '../../src/v2/state';
+import { canEditPositions } from '../../src/schedule/model';
+import { publishedRoster, roster, useV2, wallet } from '../../src/v2/state';
 
 export default function Today() {
   const router=useRouter(), open=useFeature(), p=usePalette(), {data}=useV2(), demo=useDemo();
@@ -17,9 +18,13 @@ export default function Today() {
   const spotlight=team[3];
   const notice=data.feed.find((post)=>post.type==='Announcement');
   const upcoming=Array.from({length:7},(_,index)=>offsetDate(today,index))
-    .map((date)=>({date,blocks:scheduleBlocks(data,date).filter((block)=>block.person===data.person.id)}))
-    .find((day)=>day.blocks.length>0);
-  const first=upcoming?.blocks[0],last=upcoming?.blocks.at(-1);
+    .map((date)=>({date,roster:publishedRoster(data,date)}))
+    .map(({date,roster})=>({date,shifts:roster.shifts.filter((shift)=>shift.person===data.person.id),
+      blocks:roster.blocks.filter((block)=>block.person===data.person.id).sort((a,b)=>a.start-b.start)}))
+    .find((day)=>day.shifts.length>0 || day.blocks.length>0);
+  const first=upcoming?.blocks[0];
+  const starts=upcoming?.shifts[0]?.start??first?.start, ends=upcoming?.shifts.at(-1)?.end??upcoming?.blocks.at(-1)?.end;
+  const canEdit=canEditPositions(data.mode);
   const highlighted=highlights[index%Math.max(highlights.length,1)];
   const people=roster(data);
   const shoutName=people.find((person)=>person.id===highlighted?.recipient);
@@ -36,7 +41,7 @@ export default function Today() {
     return ()=>clearInterval(timer);
   },[motion,highlights.length]);
 
-  return <Screen>
+  return <Screen refreshable>
     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12}}>
       <Brand/>
       <Pressable onPress={()=>router.push('/rewards')} accessibilityRole="button" accessibilityLabel={`Shop, ${wallet(data)} Moolah`}
@@ -45,17 +50,26 @@ export default function Today() {
       </Pressable>
     </View>
     <Lead eyebrow={dayLabel(today).toUpperCase()} title={`Hey, ${data.person.first}.`}>
-      <Copy color={p.muted}>{data.mode==='manager'?'Here’s what needs your attention at Waterfront.':'Here’s what’s happening at Waterfront.'}</Copy>
+      <Copy color={p.muted}>{canEdit?'Here’s what needs your attention at Waterfront.':'Here’s what’s happening at Waterfront.'}</Copy>
     </Lead>
-    {data.mode==='manager' && <Section title="Manage the shift">
+    {canEdit && <Section title="Manage the shift">
       <Card>
-        <Row label="Edit positions" detail="Assign teammates to stations" icon="schedule" onPress={()=>open('schedule-editor')}/>
-        <Divider/>
-        <Row label="Leader inbox" detail={pendingRequests ? `${pendingRequests} ${pendingRequests===1?'request':'requests'} to review` : 'You’re caught up'}
-          icon="chat" onPress={()=>open('inbox')}/>
+        <Row label="Setup Board" detail="Edit positions and time windows" icon="edit" onPress={()=>open('schedule-editor')}/>
+        {data.mode==='manager' && <><Divider/>
+          <Row label="Leader inbox" detail={pendingRequests ? `${pendingRequests} ${pendingRequests===1?'request':'requests'} to review` : 'You’re caught up'}
+            icon="chat" onPress={()=>open('inbox')}/></>}
       </Card>
-      <TextButton label="All leader tools" onPress={()=>router.push('/leadership')}/>
+      {data.mode==='manager' && <TextButton label="All leader tools" onPress={()=>router.push('/leadership')}/>}
     </Section>}
+    <Pressable accessibilityRole="button" accessibilityLabel="View today’s schedule" onPress={()=>router.navigate({pathname:'/schedule',params:{date:upcoming?.date??today}})}
+      style={({pressed})=>({backgroundColor:'#741d3f',borderRadius:26,padding:20,gap:12,overflow:'hidden',opacity:pressed?.83:1})}>
+      <Copy kind="eyebrow" color="#ffd6e3">{upcoming?.date===today?'YOUR SHIFT':upcoming? dayLabel(upcoming.date).toUpperCase():'SCHEDULE'}</Copy>
+      <Copy kind="heading" color="#ffffff" style={{fontSize:29,lineHeight:36}}>{starts!==undefined && ends!==undefined?blockLabel(starts,ends):'No shift on the board'}</Copy>
+      <Copy kind="label" color="#fff1f4">{first?`${areaNames[first.area]} · ${first.position} first`:upcoming?'Position pending':'Open Schedule to see the week.'}</Copy>
+      <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
+        <Copy kind="meta" color="#fff1f4">View position changes</Copy><Icon name="arrow" color="#ffffff"/>
+      </View>
+    </Pressable>
     <Card style={{padding:9,flexDirection:'row',alignItems:'center',gap:8}}>
       <Pressable accessibilityRole="button" accessibilityLabel="Open Team Highlight, Noah" onPress={()=>open('person',{id:spotlight.id})} style={{width:49,alignItems:'center',gap:2}}>
         <Avatar person={spotlight} size={32}/>
@@ -73,17 +87,6 @@ export default function Today() {
         <Icon name="plus" color={p.red}/>
       </Pressable>
     </Card>
-    <Pressable accessibilityRole="button" accessibilityLabel="View today’s schedule" onPress={()=>router.navigate({pathname:'/schedule',params:{date:upcoming?.date??today}})}
-      style={({pressed})=>({backgroundColor:'#741d3f',borderRadius:26,padding:20,gap:12,overflow:'hidden',opacity:pressed?.83:1})}>
-      <View pointerEvents="none" style={{position:'absolute',width:211,height:211,borderRadius:120,borderWidth:1,borderColor:'#ffbcd44d',right:-55,top:-40}}/>
-      <View pointerEvents="none" style={{position:'absolute',width:171,height:171,borderRadius:110,borderWidth:1,borderColor:'#ffbcd44d',right:-37,top:-20}}/>
-      <Copy kind="eyebrow" color="#ffd6e3">{upcoming?.date===today?'YOUR SHIFT':upcoming? dayLabel(upcoming.date).toUpperCase():'SCHEDULE'}</Copy>
-      <Copy kind="heading" color="#ffffff" style={{fontSize:29,lineHeight:36}}>{first && last?blockLabel(first.start,last.end):'No shift on the board'}</Copy>
-      <Copy kind="label" color="#fff1f4">{first?`${areaNames[first.area]} · ${first.position} first`:'Open Schedule to see the week.'}</Copy>
-      <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
-        <Copy kind="meta" color="#fff1f4">View position changes</Copy><Icon name="arrow" color="#ffffff"/>
-      </View>
-    </Pressable>
     <Section title="For this shift">
       <Card>
         <Row label="Baton checklists" detail={demo.cloudEnabled?'Your checklist syncs across launches':'Sample opening, handoff, and closing tasks'}

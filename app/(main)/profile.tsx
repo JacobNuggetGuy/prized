@@ -1,6 +1,7 @@
-import { useRouter } from 'expo-router';
-import { Platform, View } from 'react-native';
-import { Badge, Card, Copy, Divider, IconButton, Row, Screen, Section, usePalette } from '../../src/ui';
+import { Link, useRouter } from 'expo-router';
+import { Platform, Pressable, View } from 'react-native';
+import { Badge, Card, Copy, Divider, IconButton, Row, Screen, Section, radius, usePalette } from '../../src/ui';
+import { Icon } from '../../src/icons';
 import { Avatar, Choices, Lead } from '../../src/v2/components';
 import { areaNames, badgeTiers, displayName, storeToday } from '../../src/v2/data';
 import { useFeature } from '../../src/v2/navigation';
@@ -20,19 +21,30 @@ export default function Profile() {
     ['Bounties completed',String(data.bounties.filter((item)=>item.status==='Completed'&&item.claimant===id).length)],
   ];
   return <Screen>
-    <Lead eyebrow="YOUR PRIZED" title="Profile" action={<IconButton label="Profile settings" icon="settings" onPress={()=>open('settings')}/>}/>
+    <Lead title="Profile" action={Platform.OS==='ios' ?
+      <Link href={{ pathname: '/feature', params: { view: 'settings' } }}>
+        <Link.Trigger><Pressable accessibilityRole="button" accessibilityLabel="Profile settings"
+          style={({ pressed }) => ({ minWidth: 44, minHeight: 44, borderRadius: radius.control, alignItems: 'center',
+            justifyContent: 'center', backgroundColor: p.subtle, opacity: pressed ? 0.7 : 1 })}>
+          <Icon name="settings" color={p.text}/>
+        </Pressable></Link.Trigger>
+        <Link.Menu>
+          <Link.MenuAction icon="pencil" onPress={() => open('edit')}>Edit profile</Link.MenuAction>
+          <Link.MenuAction icon="doc.text" onPress={() => router.push('/resources')}>Forms and policies</Link.MenuAction>
+        </Link.Menu>
+      </Link> : <IconButton label="Profile settings" icon="settings" onPress={()=>open('settings')}/>}/>
     <Card style={{padding:17,gap:12}}>
       <View style={{flexDirection:'row',alignItems:'center',gap:13}}>
         <Avatar person={person} size={67} onPress={()=>open('edit',{photo:'yes'})}/>
         <View style={{flex:1,gap:4}}>
           <Copy heading kind="heading" style={{fontFamily:font,fontSize:28,lineHeight:34}}>{displayName(person)}</Copy>
-          <Copy color={p.muted}>{areaNames[data.person.area]}{data.mode==='manager'?' · Manager demo':''}</Copy>
+          <Copy color={p.muted}>{areaNames[data.person.area]}{data.mode==='manager'?' · Manager demo':data.mode==='shift-lead'?' · Shift lead demo':''}</Copy>
           <Badge accent>{wallet(data)} Moolah</Badge>
         </View>
       </View>
       {data.enabled.includes('tag') && <Badge>Waterfront badge</Badge>}
       {data.leaderRequested && <Badge>Leader access requested · sample</Badge>}
-      <Row label="Edit profile" icon="settings" onPress={()=>open('edit')}/>
+      <Row label="Edit profile" icon="edit" onPress={()=>open('edit')}/>
     </Card>
     <Section title="Passions">
       <Card style={{padding:14}}>{profile.passions.length?<Choices>{profile.passions.map((passion)=><Badge key={passion} accent>{passion}</Badge>)}</Choices>:<Copy color={p.muted}>Add passions in Edit Profile.</Copy>}</Card>
