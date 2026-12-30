@@ -3,8 +3,9 @@ import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { Button, Card, Copy, Divider, Row, TextButton, space, usePalette } from '../ui';
 import { Segments } from '../segments';
-import { Avatar, Field, Message } from '../v2/components';
+import { Avatar, Message } from '../v2/components';
 import { readTime } from '../v2/assignments';
+import { DateTimeField } from '../date-time-field';
 import { displayName, blockLabel, dayLabel, type Area } from '../v2/data';
 import { publishedRoster, roster, useV2 } from '../v2/state';
 import { Empty, PageTitle, ScheduleList, WeekStrip } from './layout';
@@ -66,9 +67,9 @@ export function EmployeeRoster() {
       {!!timeFilter && <TextButton label="Clear time filter" onPress={() => { setTimeFilter(undefined); setEditingTime(false); setError(''); }}/>}
     </View>
     {editingTime && <Card style={{ padding: space.md, gap: space.md }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <View style={{ flexGrow: 1, flexBasis: 128 }}><Field tabular label="From" value={startText} onChangeText={setStart} placeholder="2:00 PM" maxLength={12}/></View>
-        <View style={{ flexGrow: 1, flexBasis: 128 }}><Field tabular label="To" value={endText} onChangeText={setEnd} placeholder="4:00 PM" maxLength={12}/></View>
+      <View style={{ gap: space.sm }}>
+        <View><DateTimeField label="From" value={startText} onChange={setStart} placeholder="2:00 PM"/></View>
+        <View><DateTimeField label="To" value={endText} onChange={setEnd} placeholder="4:00 PM"/></View>
       </View>
       {error && <Message text={error}/>}
       <Button label="Apply time filter" onPress={applyTime}/>

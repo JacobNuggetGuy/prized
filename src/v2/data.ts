@@ -32,13 +32,6 @@ export const staffing: Record<string, string> = {
   'Breaker/Stocker': 'Flexible', Extra: 'Flexible',
 };
 
-export const products = [
-  { id: 'tag', title: 'Waterfront badge', detail: 'A burgundy badge on your profile', price: 20 },
-  { id: 'font', title: 'Editorial type', detail: 'Serif headings for your profile', price: 25 },
-  { id: 'rose', title: 'Rosé theme', detail: 'A soft rose tint for Prized', price: 30 },
-  { id: 'night', title: 'Midnight theme', detail: 'A slate theme for Prized', price: 30 },
-  { id: 'playlist', title: 'Extra playlist slot', detail: 'Add a second song link', price: 15 },
-] as const;
 export const pointsRules = [
   { id: 'late', label: 'Late arrival', points: 1 },
   { id: 'uniform', label: 'Uniform issue', points: 2 },
@@ -57,9 +50,10 @@ export type FeedItem = {
   id: string; author: string; type: 'Announcement' | 'Post' | 'Shout-out' | 'Bounty' | 'Song';
   title: string; body: string; time: string; recipient?: string; amount?: number; bounty?: string; url?: string;
 };
-export type Bounty = { id: string; title: string; body: string; points: number; before?: string; after?: string; claimant?: string;
+export type Bounty = { id: string; title: string; body: string; points: number; before?: string; after?: string; claimant?: string; createdBy?: string;
   status: 'Open' | 'Claimed' | 'Submitted' | 'Completed'; };
-export type WorkRequest = { id: string; person: string; kind: string; detail: string; status: 'Pending' | 'Acknowledged' | 'Approved' | 'Declined'; };
+export type WorkRequest = { id: string; person: string; kind: string; detail: string; availability?: AvailabilityPlan;
+  status: 'Pending' | 'Acknowledged' | 'Approved' | 'Declined'; };
 export type TrainingEntry = { id: string; person: string; title: string; status: 'In training' | 'Completed'; rating?: number };
 export type Infraction = { id: string; person: string; reason: string; date: string; points: number; waived?: string };
 export type Receipt = { id: string; title: string; price: number; date: string };
@@ -118,3 +112,4 @@ export const resourceLinks = [
   {title:'Employee Documents',url:'https://docs.google.com/document/d/19t_4ozRrYmOV481Q93-8076NJNkRX2lRhbjQO3O1heA/edit'},
 ];
 export const formNames = ['Request time off','Change availability','Meet with a leader','Request a shift swap','Wage change request','Uniform and shoes order','PTO redemption','BarkBox'] as const;
+import type { AvailabilityPlan } from '../requests/model';

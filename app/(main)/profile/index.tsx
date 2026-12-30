@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { Badge, Card, Copy, Divider, Row, Screen, Section, usePalette } from '../../../src/ui';
-import { Avatar, Choices } from '../../../src/v2/components';
-import { areaNames, badgeTiers, displayName, storeToday } from '../../../src/v2/data';
+import { Choices } from '../../../src/v2/components';
+import { areaNames, badgeTiers, storeToday } from '../../../src/v2/data';
 import { useFeature } from '../../../src/v2/navigation';
+import { ProfileHero, useProfileBackground } from '../../../src/shop/profile';
 import { streaks, useV2, wallet } from '../../../src/v2/state';
 
 export default function Profile() {
@@ -12,27 +13,22 @@ export default function Profile() {
   const counts=streaks(data.checkIns);
   const next=badgeTiers.find((badge)=>badge.days>counts.best);
   const received=data.feed.filter((post)=>post.type==='Shout-out' && post.recipient===id);
-  const font=profile.font==='Editorial' ? (Platform.OS==='ios'?'Georgia':'serif') : undefined;
+  const publicProfile=data.publicProfiles[id];
+  const background=useProfileBackground(publicProfile);
   const stats=[
     ['Current streak',String(counts.current)],['Best streak',String(counts.best)],
     ['Shout-outs received',String(received.length)],['Shout-outs given',String(data.feed.filter((post)=>post.type==='Shout-out'&&post.author===id).length)],
-    ['Bounties created',data.mode==='manager'?String(data.bounties.filter((item)=>!['lobby','drinks','shelves'].includes(item.id)).length):'0'],
+    ['Bounties created',String(data.bounties.filter((item)=>item.createdBy===id).length)],
     ['Bounties completed',String(data.bounties.filter((item)=>item.status==='Completed'&&item.claimant===id).length)],
   ];
-  return <Screen nativeHeader>
-    <Card style={{padding:17,gap:12}}>
-      <View style={{flexDirection:'row',alignItems:'center',gap:13}}>
-        <Avatar person={person} size={67} onPress={()=>open('edit',{photo:'yes'})}/>
-        <View style={{flex:1,gap:4}}>
-          <Copy heading kind="heading" style={{fontFamily:font,fontSize:28,lineHeight:34}}>{displayName(person)}</Copy>
-          <Copy color={p.muted}>{areaNames[data.person.area]}{data.mode==='manager'?' · Manager demo':data.mode==='shift-lead'?' · Shift lead demo':''}</Copy>
-          <Badge accent tabular>{wallet(data)} Moolah</Badge>
-        </View>
-      </View>
-      {data.enabled.includes('tag') && <Badge>Waterfront badge</Badge>}
+  return <Screen nativeHeader background={background}>
+    <ProfileHero person={person} profile={publicProfile}
+      subtitle={`${areaNames[data.person.area]}${data.mode==='manager'?' · Manager demo':data.mode==='shift-lead'?' · Shift lead demo':''}`}
+      onPhoto={()=>open('edit',{photo:'yes'})}>
+      <Badge accent tabular>{wallet(data)} Moolah</Badge>
       {data.leaderRequested && <Badge>Leader access requested · sample</Badge>}
-      <Row label="Edit profile" icon="edit" onPress={()=>open('edit')}/>
-    </Card>
+    </ProfileHero>
+    <Card><Row label="Edit profile" icon="edit" onPress={()=>open('edit')}/></Card>
     <Section title="Passions">
       <Card style={{padding:14}}>{profile.passions.length?<Choices>{profile.passions.map((passion)=><Badge key={passion} accent>{passion}</Badge>)}</Choices>:<Copy color={p.muted}>Add passions in Edit Profile.</Copy>}</Card>
     </Section>

@@ -12,6 +12,7 @@ export function FeedCard({post}: {post:FeedItem}) {
   const person=people.find((item)=>item.id===post.author);
   const recipient=people.find((item)=>item.id===post.recipient);
   const bounty=data.bounties.find((item)=>item.id===post.bounty);
+  const claimant=people.find((item)=>item.id===bounty?.claimant);
   const liked=data.likes.includes(post.id);
   return <Card style={{padding:15,gap:10}}>
     <View style={{flexDirection:'row',alignItems:'center',gap:9}}>
@@ -29,7 +30,12 @@ export function FeedCard({post}: {post:FeedItem}) {
     )}
     <Copy kind="heading" heading>{post.title}</Copy>
     <Copy color={p.muted}>{post.body}</Copy>
-    {bounty&&<PhotoPair before={bounty.before} after={bounty.after}/>}
+    {bounty&&<>
+      <Badge accent>{bounty.status} · {bounty.points} Moolah</Badge>
+      {claimant&&<Copy kind="meta" color={p.muted}>{bounty.status==='Completed'?'Completed by':'Claimed by'} {displayName(claimant)}</Copy>}
+      <PhotoPair before={bounty.before} after={bounty.after}/>
+      <TextButton label="View bounty" onPress={()=>open('bounty-editor',{id:bounty.id})}/>
+    </>}
     {post.url&&<TextButton label="Open song link" onPress={()=>{void Linking.openURL(post.url!).catch(()=>{});}}/>}
     <View style={{flexDirection:'row',alignItems:'center',gap:7}}>
       <IconButton icon="heart" label={liked?`Unlike ${post.title}`:`Like ${post.title}`} onPress={()=>update((current)=>({

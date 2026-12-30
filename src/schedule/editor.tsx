@@ -5,6 +5,7 @@ import { Platform, View } from 'react-native';
 import { Badge, Button, Card, Copy, Row, Screen, TextButton, space, usePalette } from '../ui';
 import { Choice, Choices, Field, Message, StatusNote } from '../v2/components';
 import { readTime } from '../v2/assignments';
+import { DateTimeField } from '../date-time-field';
 import { areaNames, blockLabel, displayName, timeLabel, type Area, type ScheduleBlock } from '../v2/data';
 import { draftRoster, editScheduleDay, makeId, roster, useV2 } from '../v2/state';
 import { Empty, ScheduleList } from './layout';
@@ -129,10 +130,10 @@ export function SlotEditor() {
         <Row tabular label={displayName(picked)} detail={selectedRanges.map((shift) => blockLabel(shift.start, shift.end)).join(' · ')} icon="team"
           onPress={() => { setPerson(''); setRating(undefined); setError(''); setConfirmRemove(false); }}/>
       </Card>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        <View style={{ flexGrow: 1, flexBasis: 128 }}><Field tabular label="Starts at" value={startText} onChangeText={changeStart} placeholder="2:00 PM" maxLength={12}/></View>
-        <View style={{ flexGrow: 1, flexBasis: 128 }}><Field tabular label="Ends at" value={endText} onChangeText={(value) => { setEnd(value); setError(''); }}
-          placeholder="4:00 PM" maxLength={12}/></View>
+      <View style={{ gap: space.sm }}>
+        <View><DateTimeField label="Starts at" value={startText} onChange={changeStart} placeholder="2:00 PM"/></View>
+        <View><DateTimeField label="Ends at" value={endText} onChange={(value) => { setEnd(value); setError(''); }}
+          placeholder="4:00 PM"/></View>
       </View>
       <TextButton label="Fit to this window" onPress={() => choosePerson(person)}/>
       {revision.blocks.some((block) => block.person === person && block.id !== existing?.id && overlap(block, span)) &&
@@ -181,8 +182,8 @@ export function WindowEditor() {
   return <Screen sheet nativeHeader>
     <SheetHeader title={entry ? 'Edit time window' : 'Add time window'} dismissLabel="Close time window" cancel fallBack="/setup"/>
     <Field label="Window name" value={name} onChangeText={setName} maxLength={30} placeholder="Dinner"/>
-    <Field tabular label="Starts at" value={startText} onChangeText={setStart} maxLength={12} placeholder="4:00 PM"/>
-    <Field tabular label="Ends at" value={endText} onChangeText={setEnd} maxLength={12} placeholder="6:00 PM"/>
+    <DateTimeField label="Starts at" value={startText} onChange={setStart} placeholder="4:00 PM"/>
+    <DateTimeField label="Ends at" value={endText} onChange={setEnd} placeholder="6:00 PM"/>
     {error && <Message text={error}/>}
     <Button label="Save time window" icon="check" onPress={save}/>
   </Screen>;

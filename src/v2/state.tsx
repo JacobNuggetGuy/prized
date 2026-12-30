@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { randomUUID } from 'expo-crypto';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useDemo } from '../demo';
+import { sampleMeetingSlots, type MeetingSlot } from '../requests/model';
+import type { PublicProfile } from '../shop/model';
 import { canonicalPosition, canEditPositions, seededShifts, type Revision, type ScheduleDay } from '../schedule/model';
 import {
   demoBounties, offsetDate, startOfWeek, storeToday, team, weekBlocks, type Area, type Bounty, type CalendarEvent,
@@ -14,6 +16,13 @@ export type Mode = 'employee' | 'manager' | 'shift-lead';
 const storageKey = 'prized.walkthrough.v2.1';
 const openingBalance = 65;
 const blankProfile: ProfileData = { passions: [], position: '', menu: '', sauce: '', tracks: [], font: 'System', theme: 'Waterfront' };
+
+function samplePublicProfiles(): Record<string, PublicProfile> {
+  const today = storeToday();
+  const year = Number(today.slice(0, 4)) - 22;
+  const day = today.endsWith('-02-29') ? '-02-28' : today.slice(4);
+  return { noah: { tag: 'baggin', wallpaper: 'ocean', font: 'mono', birthday: year + day, showBirthday: true, showAge: true } };
+}
 
 function starter() {
   const today = storeToday();
@@ -46,6 +55,9 @@ function starter() {
     assignments: {} as Record<string,ScheduleBlock | null>,
     scheduleDays: {} as Record<string, ScheduleDay>,
     stationRatings: {} as Record<string, number>,
+    meetingSlots: sampleMeetingSlots() as MeetingSlot[],
+    publicProfiles: samplePublicProfiles(),
+    extraPeople: {} as Record<string, Person>,
     events: [
       { id:'promotion', date:today, kind:'Promotion', title:'Seasonal menu spotlight', detail:'Show the seasonal drinks at the counter.' },
       { id:'spirit', date:offsetDate(today,2), kind:'Spirit night', title:'Neighborhood Spirit Night', detail:'Sample fundraiser from 5–7 PM.' },
@@ -77,7 +89,15 @@ export function V2Provider({ children }: { children: ReactNode }) {
       if (!live || !value) return;
       const saved = JSON.parse(value) as V2State;
       current.current = { ...saved, profile: { ...saved.profile, position: canonicalPosition(saved.profile.position) },
-        scheduleDays: saved.scheduleDays ?? {}, stationRatings: saved.stationRatings ?? {} };
+        scheduleDays: saved.scheduleDays ?? {}, stationRatings: saved.stationRatings ?? {},
+        meetingSlots: saved.meetingSlots ?? sampleMeetingSlots(), extraPeople: saved.extraPeople ?? {},
+        publicProfiles: saved.publicProfiles ?? {
+          ...samplePublicProfiles(), [saved.person.id]: {
+            photo: saved.profile.photo, font: saved.profile.font === 'Editorial' ? 'font' : undefined,
+            wallpaper: saved.profile.theme === 'Rosé' ? 'rose' : saved.profile.theme === 'Midnight' ? 'night' : undefined,
+            tag: saved.enabled.includes('tag') ? 'tag' : undefined,
+          },
+        } };
       setData(current.current);
     }).catch(() => { if (live) setStorageError('The saved walkthrough could not be opened.'); })
       .finally(() => { if (live) setReady(true); });
@@ -102,6 +122,7 @@ export function V2Provider({ children }: { children: ReactNode }) {
     update((previous) => ({
       ...previous, mode, toured: true, person: person ?? previous.person,
       ...(person ? { leaderRequested: requestLeader, profile: { ...blankProfile, photo:person.photo },
+        extraPeople: { ...previous.extraPeople, [person.id]: person }, enabled: [], orders: [],
         balances: { ...previous.balances,[person.id]:openingBalance } } : {}),
       checkIns: [...new Set([...previous.checkIns,storeToday()])],
     }));
@@ -126,8 +147,10 @@ export function useV2() {
 }
 
 export function roster(data: V2State) {
-  return data.person.id === 'jacob' ? team.map((person) => person.id === 'jacob' ? data.person : person)
-    : [...team.filter((person) => person.id !== 'jacob'),data.person];
+  const people = Object.fromEntries(team.map((person) => [person.id, person]));
+  return Object.values({ ...people, ...data.extraPeople, [data.person.id]: data.person }).map((person) => ({ ...person,
+    photo: (person.id === data.person.id ? data.profile.photo : data.publicProfiles[person.id]?.photo) ?? person.photo,
+  }));
 }
 export const wallet = (data: V2State) => data.balances[data.person.id] ?? openingBalance;
 export const makeId = () => randomUUID();

@@ -177,3 +177,9 @@ Implementation status covers the changed surfaces. Browser and package checks ar
 - [Apple accessibility guidance](https://developer.apple.com/design/human-interface-guidelines/accessibility)
 - [SF Symbols](https://developer.apple.com/sf-symbols/)
 - [Expo Router native tabs for SDK 55](https://docs.expo.dev/versions/v55.0.0/sdk/router/native-tabs/)
+
+## iPhone request and roster controls
+
+Open date and time wheels from their labeled fields. iPhone uses the system spinner with a separate Done action to commit the value. Android uses the system dialog and the browser accepts formatted input. Keep time text tabular and use the shift's assigned date and Waterfront time zone for schedule policy checks. On the Setup Board, show time windows inline and give assigned rows a stronger visual treatment than open slots.
+
+Profile customization belongs on profile surfaces. Use a soft wallpaper tint behind the page and a stronger contrast-tested color in the name panel. Keep the core navigation and staff tools in the common theme. Birthday recognition is opt-in, with a separate age setting.

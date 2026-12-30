@@ -7,7 +7,7 @@ const symbols: Partial<Record<IconName, SymbolViewProps['name']>> = {
   today: 'sun.max', schedule: 'calendar', team: 'person.2', profile: 'person.crop.circle', more: 'ellipsis',
   back: 'chevron.left', chevron: 'chevron.right', down: 'chevron.down', arrow: 'arrow.right',
   clock: 'clock', star: 'star', megaphone: 'megaphone', check: 'checkmark', plus: 'plus', close: 'xmark',
-  lock: 'lock', heart: 'heart', bag: 'bag', book: 'book', chat: 'bubble.left', document: 'doc.text',
+  lock: 'lock', camera: 'camera', heart: 'heart', bag: 'bag', book: 'book', chat: 'bubble.left', document: 'doc.text',
   settings: 'gearshape', edit: 'pencil', erase: 'delete.left', alert: 'exclamationmark.triangle', replay: 'arrow.counterclockwise',
 };
 

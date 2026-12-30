@@ -1,4 +1,4 @@
-# Prized 5 for iPhone
+# Prized 6 for iPhone
 
 Prized is the Waterfront shift walkthrough. This review build gives the four tabs native iPhone navigation stacks while preserving Rosie and the Setup Board. Moolah, calendar, new post, and settings actions live in the tab headers. The Team feed and roster can render long lists without mounting every row.
 
@@ -17,6 +17,16 @@ Choose a day, department, and time window. Tap an open spot, search for a teamma
 Managers and shift leads can edit positions in both departments and publish from the board. Edits stay in the draft until published. Employees see the published roster, including teammates with a shift and no position. In the manager role, **Roster tools** previews weekly or daily synthetic imports or accepts a local CSV with columns `name,date,department,start,end`. Before replacing a draft, match profiles and review the affected dates. The PDF and spreadsheet options use built-in samples.
 
 The schedule, profiles, staff requests, and position changes are review data saved on this device. Supabase saves the anonymous demo session and Baton checklists when configured. Production staff authentication, scheduling integrations, and cross-device publishing still require Waterfront's approved setup.
+
+## Requests, bounties, and rewards
+
+Time and date fields open the system wheel on iPhone. The Setup Board opens time windows inline. The browser uses editable text fields and Android uses the system picker.
+
+Availability requests use two weeks of notice, six day confirmations, and at least three days with five or more available hours. The walkthrough assumes Friday evening starts at 5 PM. Saturday stays open 6 AM–10:30 PM. Managers and shift leads can publish available meeting times. A booking fills the opening immediately, and teams can use the leader inbox to review time-off, availability, and other requests. The four supplied Google Forms open externally.
+
+Any signed-in teammate can post a bounty. Posting reserves 1–100 Moolah from the author’s balance. Another teammate can claim it and earn the reward once by submitting an after photo. The walkthrough supports the camera, photo library, and sample photos. Existing bounties that were previously submitted for review retain the manager approval action.
+
+Equipped tags, wallpaper, and fonts appear on teammate profiles in the walkthrough, and custom tags are unique in the demo’s local data. Staff can opt in to a birthday shout-out in Settings and decide separately whether it includes their age. Demo data includes a sample birthday. QR redemption and merchandise links await the operator’s official flow.
 
 ## Run and build
 

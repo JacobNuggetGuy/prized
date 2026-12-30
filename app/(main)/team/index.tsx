@@ -23,9 +23,9 @@ export default function Team() {
   const list = useRef<FlatList<TeamRow>>(null);
   useTabScrollToTop(list);
 
-  const people = useMemo(() => roster(data).map((person): TeamRow => ({
+  const people = tab === 'Directory' ? roster(data).map((person): TeamRow => ({
     kind: 'person', id: 'person:' + person.id, person,
-  })), [data.person]);
+  })) : [];
   const entries = useMemo(() => data.feed.filter((post) => filter === 'All' ||
     (filter === 'Posts' ? ['Post', 'Announcement'].includes(post.type) :
       filter === 'Shout-outs' ? post.type === 'Shout-out' :

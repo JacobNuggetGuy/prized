@@ -14,12 +14,12 @@ export function SheetHeader({ title, dismissLabel = 'Close sheet', cancel = fals
   return <Stack.Screen options={{ title, headerRight: () => <HeaderAction label={dismissLabel} text={cancel ? 'Cancel' : 'Done'} onPress={close}/> }}/>;
 }
 
-export function Sheet({ title, subtitle, children, cancel = false }: {
-  title: string; subtitle?: string; children: ReactNode; cancel?: boolean;
+export function Sheet({ title, subtitle, children, cancel = false, background }: {
+  title: string; subtitle?: string; children: ReactNode; cancel?: boolean; background?: string;
 }) {
   const palette = usePalette();
   return (
-    <Screen sheet nativeHeader>
+    <Screen sheet nativeHeader background={background}>
       <SheetHeader title={title} cancel={cancel}/>
       {subtitle && <Copy color={palette.muted} tabular>{subtitle}</Copy>}
       {children}

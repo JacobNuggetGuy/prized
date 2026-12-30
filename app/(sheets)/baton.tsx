@@ -8,7 +8,8 @@ import { Segments } from '../../src/segments';
 import { Sheet } from '../../src/sheet';
 import { PhotoPair } from '../../src/v2/components';
 import { useFeature } from '../../src/v2/navigation';
-import { useV2 } from '../../src/v2/state';
+import { displayName } from '../../src/v2/data';
+import { roster, useV2 } from '../../src/v2/state';
 
 const modes = ['Checklists', 'Bounties'] as const;
 
@@ -17,6 +18,7 @@ export default function Baton() {
   const { checklists } = catalog;
   const {data}=useV2(),open=useFeature();
   const palette = usePalette();
+  const people = roster(data);
   const {view}=useLocalSearchParams<{view?:string}>();
   const [mode, setMode] = useState<typeof modes[number]>(view==='Bounties'?'Bounties':'Checklists');
   const [group, setGroup] = useState<Group>('Front of House');
@@ -70,15 +72,18 @@ export default function Baton() {
         </>
       ) : (
         <Section title="Bounties">
-          {data.mode==='manager'&&<Button label="Post a bounty" icon="plus" onPress={()=>open('bounty-editor')}/>}
-          {data.bounties.map((bounty)=>(
+          <Button label="Post a bounty" icon="plus" onPress={()=>open('bounty-editor')}/>
+          {data.bounties.map((bounty)=>{
+            const claimant = people.find((person)=>person.id===bounty.claimant);
+            return (
             <Card key={bounty.id} style={{padding:15,gap:10}}>
               <Badge accent>{bounty.status} · {bounty.points} Moolah</Badge>
               <Copy kind="heading">{bounty.title}</Copy><Copy color={palette.muted}>{bounty.body}</Copy>
+              {claimant && <Copy kind="meta" color={palette.muted}>{bounty.status==='Completed'?'Completed by':'Claimed by'} {displayName(claimant)}</Copy>}
               <PhotoPair before={bounty.before} after={bounty.after}/>
               <Button label="View bounty" secondary onPress={()=>open('bounty-editor',{id:bounty.id})}/>
             </Card>
-          ))}
+          );})}
         </Section>
       )}
     </Sheet>

@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
 import { useDemo } from '../../../src/demo';
+import { BirthdayHighlights } from '../../../src/shop/birthdays';
 import { Icon } from '../../../src/icons';
 import { Card, Copy, Divider, Row, Screen, Section, TextButton, usePalette } from '../../../src/ui';
 import { Avatar } from '../../../src/v2/components';
@@ -46,6 +47,7 @@ export default function Today() {
       <Copy kind="label">Hey, {data.person.first}.</Copy>
       <Copy kind="meta" color={p.muted} tabular>{dayLabel(today)}</Copy>
     </View>
+    <BirthdayHighlights today={today}/>
     {canEdit && <Section title="Manage the shift">
       <Card>
         <Row label="Setup Board" detail="Edit positions and time windows" icon="edit" onPress={()=>open('schedule-editor')}/>
@@ -85,6 +87,8 @@ export default function Today() {
       <Card>
         <Row label="Baton checklists" detail={demo.cloudEnabled?'Your checklist syncs across launches':'Sample opening, handoff, and closing tasks'}
           icon="baton" onPress={()=>router.push('/baton')}/>
+        <Divider/>
+        <Row label="Bounties" detail="Claim a task or post one for the team" icon="star" onPress={()=>router.push({pathname:'/baton',params:{view:'Bounties'}})}/>
         <Divider/>
         <Row label="Running late or calling off?" detail="Send to the sample leader inbox" icon="alert" onPress={()=>router.push({pathname:'/request',params:{kind:'call-off'}})}/>
         <Divider/>

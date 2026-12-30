@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ActionSheetIOS, Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { Badge, Button, Card, Copy, Divider, Row, Screen, TextButton, radius, space, usePalette } from '../ui';
 import { Segments } from '../segments';
-import { StatusNote } from '../v2/components';
+import { Icon } from '../icons';
+import { Avatar, StatusNote } from '../v2/components';
 import { areaNames, blockLabel, displayName, type Area, type ScheduleBlock } from '../v2/data';
 import { draftRoster, editScheduleDay, makeId, roster, useV2 } from '../v2/state';
 import { Empty, Feedback, PageTitle, ScheduleList, WeekStrip } from './layout';
@@ -62,18 +63,6 @@ export function SetupBoard() {
       ...(person ? { person } : {}),
     } });
   }
-  function chooseWindow() {
-    if (Platform.OS !== 'ios') { setShowWindows(!showWindows); return; }
-    ActionSheetIOS.showActionSheetWithOptions({
-      title: 'Time window',
-      options: [...windows.map(windowLabel), 'Edit this time window', 'Add time window', 'Cancel'],
-      cancelButtonIndex: windows.length + 2, tintColor: p.red,
-    }, (index) => {
-      if (index < windows.length) selectWindow(windows[index].id);
-      else if (index === windows.length) editWindow(active.id);
-      else if (index === windows.length + 1) editWindow();
-    });
-  }
   function editWindow(id?: string) {
     setShowWindows(false);
     router.push({ pathname: '/setup-window', params: { date, ...(id ? { id } : {}) }});
@@ -100,9 +89,12 @@ export function SetupBoard() {
     {view !== 'Roster tools' && <>
       <Segments options={boardAreas} value={area} onChange={(value) => { setArea(value); setResetting(false); }}/>
       <Card>
-        <Row tabular label={active.label} detail={blockLabel(active.start, active.end)} icon="clock" onPress={chooseWindow}
+        <Row tabular label={active.label} detail={blockLabel(active.start, active.end)} icon="clock" expanded={showWindows} onPress={() => setShowWindows((open) => !open)}
           accessibilityLabel={`Time window, ${windowLabel(active)}`}
-          trailing={<Badge>{day?.draft ? 'Draft' : 'Published'}</Badge>}/>
+          trailing={<View style={{ flexDirection:'row', alignItems:'center', gap:space.sm }}>
+            <Badge>{day?.draft ? 'Draft' : 'Published'}</Badge>
+            <Icon name="down" color={p.muted} size={16}/>
+          </View>}/>
         {showWindows && <>
           {windows.map((item) => <View key={item.id}><Divider/><Row tabular label={windowLabel(item)} selected={item.id === active.id}
             onPress={() => selectWindow(item.id)}/></View>)}
@@ -133,8 +125,11 @@ export function SetupBoard() {
   </>} render={({ item }) => <PersonLine entry={item}/>}/>;
 
   return <ScheduleList rows={rows} header={header}
-    render={({ item }) => item.lanes ? <View style={{ paddingVertical: space.xs }}>
-      <Copy kind="label" style={{ marginHorizontal: space.md, marginBottom: space.xs }}>{item.title}</Copy>
+    render={({ item }) => item.lanes ? <View style={{ marginBottom: space.md }}>
+      <Card>
+      <View style={{ paddingHorizontal: space.md, paddingVertical: space.md, backgroundColor: p.subtle }}>
+        <Copy kind="label">{item.title}</Copy>
+      </View>
       {item.lanes.map((lane, index) => {
         const booked = lane.filter((block) => overlap(block, active)).map((block) => ({ ...intersection(block, active), block }));
         const entries: (Range & { block?: ScheduleBlock })[] = [...vacantIntervals(lane, active), ...booked].sort((a,b) => a.start - b.start);
@@ -143,13 +138,20 @@ export function SetupBoard() {
           const person = people.find((member) => member.id === block?.person);
           const label = person ? displayName(person) : `Open spot ${index + 1}`;
           const time = blockLabel(entry.start, entry.end);
-          return <Row tabular key={`${index}-${entry.start}`} label={label} detail={time} icon={block ? undefined : 'plus'}
-            accessibilityLabel={`${label}, ${item.title}, ${time}`}
-            onPress={() => openPlacement(item.title, entry, index, block)}/>;
+          return <View key={`${index}-${entry.start}`} style={{ backgroundColor: block ? p.rose : p.card }}>
+            <Divider/>
+            <Row tabular label={label} detail={time} icon={block ? undefined : 'plus'}
+              trailing={person ? <Avatar person={person} size={32}/> : undefined}
+              accessibilityLabel={`${label}, ${item.title}, ${time}`}
+              onPress={() => openPlacement(item.title, entry, index, block)}/>
+          </View>;
         });
       })}
-      <Divider/>
-    </View> : <Copy kind="heading" heading style={{ marginTop: space.lg, marginBottom: space.sm }}>{item.title}</Copy>}
+      </Card>
+    </View> : <View style={{flexDirection:'row',alignItems:'center',gap:space.sm,marginTop:space.section,marginBottom:space.md}}>
+      <Icon name={area === 'BOH' ? 'baton' : 'schedule'} color={p.red} size={18}/>
+      <Copy kind="heading" heading style={{flex:1}}>{item.title}</Copy>
+    </View>}
     footer={<View style={{ gap: space.md }}>
       <Copy kind="heading" heading>Unpositioned</Copy>
       {unassigned.length ? unassigned.map((entry) => <Row tabular key={entry.id} label={displayName(entry.person)}

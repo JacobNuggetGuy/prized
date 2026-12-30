@@ -3,19 +3,20 @@ import { useLocalSearchParams } from 'expo-router';
 import { Button, Card, Copy, Section, usePalette } from '../ui';
 import { Segments } from '../segments';
 import { Sheet } from '../sheet';
-import { Avatar, Choice, Choices, Field, Message, StatusNote } from './components';
+import { ProfileHero, useProfileBackground } from '../shop/profile';
+import { Choice, Choices, Field, Message, StatusNote } from './components';
 import { FeedCard, EmptyFeed } from './feed';
 import { displayName } from './data';
 import { makeId, roster, useV2, wallet } from './state';
 
 const types=['Post','Shout-out'] as const;
 export function Compose() {
-  const params=useLocalSearchParams<{kind?:string;recipient?:string;from?:string}>();
+  const params=useLocalSearchParams<{kind?:string;recipient?:string;from?:string;message?:string}>();
   const {data,update}=useV2(),p=usePalette();
   const [kind,setKind]=useState<typeof types[number]>(params.kind==='Shout-out'?'Shout-out':'Post');
   const [who,setWho]=useState(params.recipient ?? '');
   const [title,setTitle]=useState('');
-  const [body,setBody]=useState(params.from?`Thanks for ${params.from.toLowerCase()}. `:'');
+  const [body,setBody]=useState(params.message?.slice(0,420) ?? (params.from?`Thanks for ${params.from.toLowerCase()}. `:''));
   const [amount,setAmount]=useState('0'),[done,setDone]=useState(false),[error,setError]=useState('');
   const id=useRef(makeId()).current;
   const candidates=roster(data).filter((person)=>person.id!==data.person.id);
@@ -63,13 +64,14 @@ export function Teammate() {
   const {id}=useLocalSearchParams<{id?:string}>();
   const {data}=useV2(),p=usePalette();
   const teammate=roster(data).find((person)=>person.id===id);
+  const profile=teammate ? data.publicProfiles[teammate.id] : undefined;
+  const background=useProfileBackground(profile);
   if(!teammate)return <Sheet title="Team member"><EmptyFeed/></Sheet>;
   const isMe=teammate.id===data.person.id;
   const honors=data.feed.filter((post)=>post.type==='Shout-out'&&post.recipient===teammate.id);
-  return <Sheet title={displayName(teammate)} subtitle={teammate.role}>
-    <Card style={{padding:16,gap:10}}>
-      <Avatar person={isMe?{...teammate,photo:data.profile.photo}:teammate} size={72}/>
-      <Copy kind="heading" heading>{displayName(teammate)}</Copy>
+  return <Sheet title={displayName(teammate)} background={background}>
+    <ProfileHero person={teammate} profile={profile} subtitle={teammate.role}/>
+    <Card style={{padding:14}}>
       <Copy color={p.muted}>{isMe?data.profile.passions.join(' · ')||'No passions added yet.':'Waterfront team profile'}</Copy>
     </Card>
     <Section title="Recognition">{honors.length?honors.map((post)=><FeedCard key={post.id} post={post}/>):<EmptyFeed/>}</Section>

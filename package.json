@@ -1,6 +1,6 @@
 {
   "name": "prized",
-  "version": "5.0.0",
+  "version": "6.0.0",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "^2.2.0",
+    "@react-native-community/datetimepicker": "8.6.0",
     "@react-native-segmented-control/segmented-control": "2.8.4",
     "@react-navigation/bottom-tabs": "^7.15.5",
     "@react-navigation/native": "^7.1.33",

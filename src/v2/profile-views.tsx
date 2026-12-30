@@ -2,6 +2,7 @@ import { Linking, View } from 'react-native';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useDemo } from '../demo';
+import { BirthdaySettings } from '../shop/birthdays';
 import { Sheet } from '../sheet';
 import { Badge, Button, Card, Copy, Divider, Row, Section, TextButton, usePalette } from '../ui';
 import { Segments } from '../segments';
@@ -48,7 +49,9 @@ export function EditProfile() {
     <FavoritePicker title="Menu item" choices={menu.items} value={draft.menu} onChange={(value)=>setDraft({...draft,menu:value})}/>
     <FavoritePicker title="Sauce" choices={menu.sauces} value={draft.sauce} onChange={(sauce)=>setDraft({...draft,sauce})}/>
     {error&&<Message text={error}/>}
-    <Button label="Save profile" icon="check" onPress={()=>{update((current)=>({...current,profile:draft,person:{...current.person,photo:draft.photo}}));router.back();}}/>
+    <Button label="Save profile" icon="check" onPress={()=>{update((current)=>({...current,profile:draft,person:{...current.person,photo:draft.photo},
+      extraPeople:current.extraPeople[current.person.id]?{...current.extraPeople,[current.person.id]:{...current.person,photo:draft.photo}}:current.extraPeople,
+      publicProfiles:{...current.publicProfiles,[current.person.id]:{...current.publicProfiles[current.person.id],photo:draft.photo}}}));router.back();}}/>
   </Sheet>;
 }
 
@@ -118,7 +121,7 @@ export function Records() {
 }
 
 export function Settings() {
-  const {data,ready,reset,switchRole,storageError}=useV2(),demo=useDemo(),router=useRouter();
+  const {data,ready,reset,switchRole,storageError,update}=useV2(),demo=useDemo(),router=useRouter();
   const [confirm,setConfirm]=useState(false),[resetting,setResetting]=useState(false);
   async function resetDemo(){
     setResetting(true);
@@ -129,8 +132,14 @@ export function Settings() {
     <Section title="Appearance">
       <Segments options={['System','Light','Dark'] as const} value={demo.appearance==='system'?'System':demo.appearance==='light'?'Light':'Dark'}
         onChange={(value)=>void demo.setAppearance(value==='Light'?'light':value==='Dark'?'dark':'system')}/>
-      <Copy kind="meta">Theme and font choices you unlock are in the Moolah shop.</Copy>
+      {(data.enabled.includes('rose') || data.enabled.includes('night')) && <Choices>
+        {(['Waterfront', 'Rosé', 'Midnight'] as const).filter((theme) => theme === 'Waterfront' || data.enabled.includes(theme === 'Rosé' ? 'rose' : 'night')).map((theme) =>
+          <Choice key={theme} label={theme} selected={data.profile.theme===theme}
+            onPress={()=>update((current)=>({...current,profile:{...current.profile,theme}}))}/>)}
+      </Choices>}
+      <Copy kind="meta">Profile fonts and wallpapers are in the Moolah shop.</Copy>
     </Section>
+    <BirthdaySettings/>
     <Section title="Walkthrough">
       <Card><Row label="Switch demo role" detail={data.mode==='manager'?'Manager':data.mode==='shift-lead'?'Shift lead':'Employee'} icon="replay" onPress={switchRole}/></Card>
       {confirm?<>

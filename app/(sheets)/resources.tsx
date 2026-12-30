@@ -4,6 +4,7 @@ import { Linking, View } from 'react-native';
 import { Sheet } from '../../src/sheet';
 import { Badge, Button, Card, Copy, Divider, Row, Section } from '../../src/ui';
 import { Message, StatusNote } from '../../src/v2/components';
+import { externalForms } from '../../src/requests/external-forms';
 import { formNames, resourceLinks } from '../../src/v2/data';
 import { useFeature } from '../../src/v2/navigation';
 import { makeId, useV2 } from '../../src/v2/state';
@@ -30,7 +31,8 @@ export default function Resources() {
   return <Sheet title="Forms and policies">
     <Section title="Work requests"><Card>
       {formNames.map((title,i)=><View key={title}>{i>0&&<Divider/>}<Row label={title} icon="document"
-        onPress={()=>router.push({pathname:'/request',params:{title}})}/></View>)}
+        detail={externalForms[title]?'Opens Google Forms':undefined}
+        onPress={()=>externalForms[title]?void openLink(externalForms[title]):router.push({pathname:'/request',params:{title}})}/></View>)}
       <Divider/><Row label="Submit doctor’s note" detail="Medical infraction removal · sample attachment only" icon="lock" onPress={()=>setMedical(!medical)}/>
     </Card>
     {medical&&<Card style={{padding:13,gap:8}}>
@@ -49,7 +51,7 @@ export default function Resources() {
       <Row label="Mission and vision" icon="heart" onPress={()=>open('mission')}/><Divider/>
       <Row label="Team calendar" icon="schedule" onPress={()=>open('calendar')}/>
     </Card></Section>
-    <Copy kind="meta">Wage, uniform, PTO, BarkBox, and availability entries go to the sample inbox. Official links will need Waterfront approval.</Copy>
+    <Copy kind="meta">Wage change, uniform and shoes, PTO, and BarkBox open the Waterfront Google Forms.</Copy>
     {error&&<Message text={error}/>}
   </Sheet>;
 }

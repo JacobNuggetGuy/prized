@@ -99,8 +99,8 @@ export function Brand() {
   );
 }
 
-export function Screen({ children, sheet = false, nativeHeader = false, refreshable = false, scrollRef }: {
-  children: ReactNode; sheet?: boolean; nativeHeader?: boolean; refreshable?: boolean; scrollRef?: Ref<ScrollView>;
+export function Screen({ children, sheet = false, nativeHeader = false, refreshable = false, scrollRef, background }: {
+  children: ReactNode; sheet?: boolean; nativeHeader?: boolean; refreshable?: boolean; scrollRef?: Ref<ScrollView>; background?: ColorValue;
 }) {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
@@ -111,7 +111,7 @@ export function Screen({ children, sheet = false, nativeHeader = false, refresha
   return (
     <ScrollView
       ref={scroll}
-      style={{ backgroundColor: palette.bg }}
+      style={{ backgroundColor: background ?? palette.bg }}
       automaticallyAdjustsScrollIndicatorInsets
       contentInsetAdjustmentBehavior={nativeHeader ? 'automatic' : 'never'}
       refreshControl={refreshable && cloudEnabled && Platform.OS !== 'web' ?
@@ -217,8 +217,9 @@ export function TextButton({ label, onPress, tabular = false }: { label: string;
   );
 }
 
-export function Row({ label, detail, icon, onPress, trailing, selected, accessibilityLabel, tabular = false }: {
-  label: string; detail?: string; icon?: IconName; onPress?: () => void; trailing?: ReactNode; selected?: boolean; accessibilityLabel?: string; tabular?: boolean;
+export function Row({ label, detail, icon, onPress, trailing, selected, expanded, accessibilityLabel, tabular = false }: {
+  label: string; detail?: string; icon?: IconName; onPress?: () => void; trailing?: ReactNode; selected?: boolean; expanded?: boolean;
+  accessibilityLabel?: string; tabular?: boolean;
 }) {
   const palette = usePalette();
   const content = (
@@ -234,7 +235,7 @@ export function Row({ label, detail, icon, onPress, trailing, selected, accessib
   if (!onPress) return <View style={styles.row}>{content}</View>;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel}
-      accessibilityState={selected === undefined ? undefined : { selected }} onPress={onPress}
+      accessibilityState={{ selected, expanded }} onPress={onPress}
       style={({ pressed }) => [styles.row, { backgroundColor: pressed ? palette.subtle : 'transparent' }]}>{content}</Pressable>
   );
 }
